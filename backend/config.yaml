@@ -62,3 +62,9 @@ reader:
 tutoring:
   max_level: 5               # L1 point .. L5 reveal-this-step-only
   judge_min_confidence: 0.75 # below this, never accuse: ask the student to explain
+
+voice:                       # server-side speech via Sarvam; browser voice is the fallback
+  stt_model: "saaras:v4"
+  tts_model: "bulbul:v4-flash"
+  speaker: "simran_en_customer"
+  timeout_s: 20

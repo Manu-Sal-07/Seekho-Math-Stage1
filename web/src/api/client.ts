@@ -33,6 +33,7 @@ export type SessionView = {
   level: number | null
   messages: Message[]
   twin_problem: string | null
+  lang: string
 }
 
 export class ApiError extends Error {
@@ -76,4 +77,16 @@ export const api = {
     fetch(`/api/session/${id}/reply`, json({ text }, { 'Idempotency-Key': key })).then((r) =>
       handle<SessionView>(r),
     ),
+  transcribe: (audio: Blob) => {
+    const form = new FormData()
+    form.append('file', audio, 'speech.webm')
+    return fetch('/api/voice/transcribe', { method: 'POST', body: form }).then((r) =>
+      handle<{ text: string }>(r),
+    )
+  },
+  speak: async (text: string, lang: string) => {
+    const res = await fetch('/api/voice/speak', json({ text, lang }))
+    if (!res.ok) throw new ApiError('speech unavailable', res.status)
+    return res.blob()
+  },
 }

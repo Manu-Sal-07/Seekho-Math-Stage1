@@ -42,6 +42,7 @@ class SessionView(BaseModel):
     level: int | None
     messages: list[MessageOut]
     twin_problem: str | None = None
+    lang: str = "en"
 
 
 @lru_cache
@@ -68,6 +69,7 @@ def _view(s: TutorSession) -> SessionView:
         level=st.level if st.break_line else None,
         messages=[MessageOut(role=t.role, text=t.text, level=t.level) for t in s.turns],
         twin_problem=s.twin_problem,
+        lang=s.private.get("lang", "en"),
     )
 
 

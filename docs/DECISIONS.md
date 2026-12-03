@@ -14,5 +14,5 @@ Short answers to "why did you do it that way?", one per decision.
 | Free-tier Gemini + router with fallbacks and a breaker | No paid API available. Free models are overloaded or out of quota often; the system must stay usable. | Slower and less predictable than a paid model. |
 | SQLite with optimistic locking and idempotency keys | Durable and consistent per session on a laptop; a double-tap or retry is not counted twice. | Single-node; a real deployment would use Postgres. |
 | Hindi/Hinglish via templates | Students will reply in Hinglish; reliable and safe without a model. | Limited phrasing; not reviewed by a native speaker. |
-| Voice not built | A stretch goal; the required demos need none of it, and the deadline was close. | No voice mode. |
+| Voice as an optional layer: Sarvam on the server, browser speech as fallback | Hindi/Hinglish speech is where general models are weak; Sarvam is built for it, and a server proxy keeps the key off the device. Without a key the app still works. The student always reviews the transcript before sending. | Audio leaves the device; mic path untested with real voices. |
 | Honest evaluation write-up | The synthetic numbers are self-generated and the reader test is tiny; saying so is better than overclaiming. | Looks less impressive than a bare "100 %". |

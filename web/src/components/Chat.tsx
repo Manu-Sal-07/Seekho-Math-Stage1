@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type SessionView } from '../api/client'
+import { canListen, canSpeak, listen, speak, stopSpeaking, type Listener } from '../voice'
 
 type Props = { initial: SessionView; question: string; onRestart: () => void }
 
@@ -8,11 +9,49 @@ export function Chat({ initial, question, onRestart }: Props) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [micOk, setMicOk] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [readAloud, setReadAloud] = useState(false)
+  const listener = useRef<Listener | null>(null)
   const end = useRef<HTMLDivElement>(null)
   // One key per message the student sends; a retry of the same message reuses it.
   const pending = useRef<{ text: string; key: string } | null>(null)
 
   useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [session.messages.length])
+  useEffect(() => {
+    canListen().then(setMicOk)
+    return () => stopSpeaking()
+  }, [])
+
+  // Read each new tutor message aloud when the student has switched that on.
+  const lastTutor = [...session.messages].reverse().find((m) => m.role === 'tutor')
+  useEffect(() => {
+    if (readAloud && lastTutor) void speak(lastTutor.text, session.lang)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readAloud, lastTutor?.text])
+
+  async function toggleMic() {
+    if (listening) {
+      listener.current?.stop()
+      return
+    }
+    setError(null)
+    stopSpeaking()
+    try {
+      setListening(true)
+      listener.current = await listen(
+        session.lang,
+        (t) => setText((old) => (old ? `${old} ${t}` : t)), // student reviews it before sending
+        (err) => {
+          setListening(false)
+          if (err) setError(err)
+        },
+      )
+    } catch {
+      setListening(false)
+      setError('The microphone is not available. Please type instead.')
+    }
+  }
 
   async function send() {
     const value = text.trim()
@@ -60,6 +99,16 @@ export function Chat({ initial, question, onRestart }: Props) {
             }`}
           >
             {m.text}
+            {m.role === 'tutor' && canSpeak() && (
+              <button
+                type="button"
+                aria-label="Read this aloud"
+                className="ml-2 align-middle text-xs text-blue-700"
+                onClick={() => void speak(m.text, session.lang)}
+              >
+                🔊
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -83,6 +132,20 @@ export function Chat({ initial, question, onRestart }: Props) {
         </p>
       )}
 
+      {open && canSpeak() && (
+        <label className="flex items-center gap-2 text-xs text-neutral-600">
+          <input
+            type="checkbox"
+            checked={readAloud}
+            onChange={(e) => {
+              setReadAloud(e.target.checked)
+              if (!e.target.checked) stopSpeaking()
+            }}
+          />
+          Read hints aloud
+        </label>
+      )}
+
       {open ? (
         <form
           className="flex gap-2"
@@ -99,6 +162,19 @@ export function Chat({ initial, question, onRestart }: Props) {
             placeholder="Write the corrected line, or tell me what you think"
             onChange={(e) => setText(e.target.value)}
           />
+          {micOk && (
+            <button
+              type="button"
+              aria-label={listening ? 'Stop recording' : 'Speak your reply'}
+              aria-pressed={listening}
+              className={`rounded-lg border px-3 py-2 ${
+                listening ? 'border-red-500 bg-red-50 text-red-700' : 'border-neutral-300'
+              }`}
+              onClick={() => void toggleMic()}
+            >
+              {listening ? '■' : '🎤'}
+            </button>
+          )}
           <button
             type="submit"
             disabled={busy || !text.trim()}

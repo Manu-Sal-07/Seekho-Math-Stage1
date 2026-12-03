@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health, read, session, verify
+from app.api import health, read, session, verify, voice
 from app.core.settings import get_settings
 
 
@@ -23,6 +23,7 @@ def create_app() -> FastAPI:
     app.include_router(read.router)
     app.include_router(verify.router)
     app.include_router(session.router)
+    app.include_router(voice.router)
     return app
 
 

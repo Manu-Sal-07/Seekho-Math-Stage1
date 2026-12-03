@@ -124,6 +124,11 @@ def _check_equations(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
         if sol_prev is None or sol_cur is None:
             return _Outcome("unverifiable", note="could not solve this line")
         rel = algebra.compare_sets(sol_prev, sol_cur)
+        if not sol_prev and not sol_cur and ref.kind == "eq" and cur.kind == "eq":
+            # Both have no real solution, so "same solution set" proves nothing. Require
+            # the equations themselves to match (a rearrangement or scaling).
+            same = algebra.proportional(ref.eqs[0].d, cur.eqs[0].d)
+            rel = "equal" if same else "different"
         if rel == "equal":
             return _Outcome("ok")
         kind, internal = "not_equivalent", {}
@@ -147,6 +152,8 @@ def _match_mutation(ref: Parsed, cur: Parsed) -> dict:
     for mid, cand_d in algebra.equation_mutations(ref.eqs[0]):
         if algebra.proportional(cur.eqs[0].d, cand_d):
             return {"misconception_id": mid}
+    if algebra.single_number_slip(ref.eqs[0].d, cur.eqs[0].d):
+        return {"misconception_id": "ARITH_SLIP"}
     return {}
 
 
@@ -163,6 +170,9 @@ def _check_values(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
         if _is_zero(cur.exprs[0] - value):
             internal = {"misconception_id": mid}
             break
+    else:
+        if ref.exprs[0].is_number and cur.exprs[0].is_number:
+            internal = {"misconception_id": "ARITH_SLIP"}  # a wrong number, no known pattern
     return _break("not_equivalent", n, ctx.ref_no, internal)
 
 

@@ -166,6 +166,29 @@ def equation_mutations(prev: EqP) -> list[tuple[str, sp.Expr]]:
     return out
 
 
+def single_number_slip(ref_d: sp.Expr, cur_d: sp.Expr) -> bool:
+    """Same equation shape, but exactly one coefficient differs (after scaling to monic).
+
+    Covers x = 8 where 2x = 18 gives x = 9, or a quadratic with one wrong middle term.
+    """
+    ref_d, cur_d = sp.expand(ref_d), sp.expand(cur_d)
+    syms = sorted(ref_d.free_symbols | cur_d.free_symbols, key=str)
+    if not syms or ref_d == 0 or cur_d == 0:
+        return False
+    try:
+        pr, pc = sp.Poly(ref_d, *syms), sp.Poly(cur_d, *syms)
+    except sp.PolynomialError:
+        return False
+    if pr.total_degree() != pc.total_degree():
+        return False
+    pr, pc = pr.monic(), pc.monic()
+    diff = (pr - pc).as_expr()
+    if diff == 0:
+        return False
+    return len(sp.Poly(diff, *syms).terms()) == 1
+
+
+_FRACTION_SUM = re.compile(r"(\d+)\s*/\s*(\d+)\s*\+\s*(\d+)\s*/\s*(\d+)")
 _TRIG_CALL = re.compile(r"\b(sin|cos|tan)\s*(\d+)", re.IGNORECASE)
 _COFUNCTION = {"sin": "cos", "cos": "sin", "tan": "cot"}
 
@@ -173,6 +196,15 @@ _COFUNCTION = {"sin": "cos", "cos": "sin", "tan": "cot"}
 def value_mutations(prev_text: str) -> list[tuple[str, sp.Expr]]:
     """Numeric expressions where one standard trig value was swapped for its co-function's."""
     out: list[tuple[str, sp.Expr]] = []
+    for m in _FRACTION_SUM.finditer(prev_text):
+        a, b, c, d = m.groups()
+        text = prev_text[: m.start()] + f"({a}+{c})/({b}+{d})" + prev_text[m.end() :]
+        try:
+            p = parse_line(text)
+        except ParseError:
+            continue
+        if p.kind == "expr":
+            out.append(("FRACTION_ADD", p.exprs[0]))
     for m in _TRIG_CALL.finditer(prev_text):
         swapped = f"{_COFUNCTION[m.group(1).lower()]} {m.group(2)}"
         text = prev_text[: m.start()] + swapped + prev_text[m.end() :]

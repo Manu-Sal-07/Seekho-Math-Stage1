@@ -21,12 +21,12 @@ Reply = Literal["resolved", "attempt_wrong", "stuck", "asks_answer", "other"]
 
 _STUCK = re.compile(
     r"don'?t know|dont know|no idea|not sure|stuck|confus|help|nahi pata|samajh nahi|pata nahi|"
-    r"समझ नहीं|पता नहीं",
+    r"समझ नहीं|पता नहीं|समझ नही|मदद|कन्फ्यूज",
     re.IGNORECASE,
 )
 _ASKS = re.compile(
     r"(tell|give|show) (me )?(the )?(answer|solution)|just tell|what'?s the answer|"
-    r"answer (bata|batao)|bata do|batao",
+    r"answer (bata|batao)|bata do|batao|jawab bata|उत्तर बता|जवाब बता|बता दो|बताओ",
     re.IGNORECASE,
 )
 

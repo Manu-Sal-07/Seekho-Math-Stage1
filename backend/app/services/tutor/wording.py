@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.providers.router import AllProvidersFailed, ModelRouter
 from app.services.reconcile import normalize_expr
+from app.services.tutor.lang import local_draft
 from app.services.tutor.policy import Move
 
 log = logging.getLogger(__name__)
@@ -54,7 +55,11 @@ def draft(
     kind: str,
     misconception: dict | None,
     correct_step: str | None,
+    lang: str = "en",
 ) -> str:
+    local = local_draft(lang, move.action, move.level, break_line, prev_line, correct_step)
+    if local is not None:
+        return local
     n = break_line
     p = f"line {prev_line}" if prev_line else "the question"
     if move.action == "decline":
@@ -131,6 +136,7 @@ def render(
     correct_step: str | None,
     secrets: list[str],
     student_text: str = "",
+    lang: str = "en",
 ) -> tuple[str, str]:
     """Returns (message, source) where source is 'template' or the model label."""
     base = draft(
@@ -140,6 +146,7 @@ def render(
         kind=kind,
         misconception=misconception,
         correct_step=correct_step if move.reveals_step else None,
+        lang=lang,
     )
     if router is None or move.action in ("resolve", "handover") or not router.candidates("tutor"):
         return base, "template"

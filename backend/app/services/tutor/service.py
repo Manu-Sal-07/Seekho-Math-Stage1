@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Turn, TutorSession
 from app.providers.router import ModelRouter
 from app.services.tutor import wording
+from app.services.tutor.lang import detect_lang, twin_intro
 from app.services.tutor.policy import TutorState, classify_reply, next_move, opening_move
 from app.services.tutor.twin import make_twin
 from app.services.verifier.algebra import misconceptions
@@ -54,6 +55,7 @@ def _tutor_words(router, s: TutorSession, move, student_text: str = "") -> tuple
         correct_step=private.get("correct_step"),
         secrets=private.get("secrets", []),
         student_text=student_text,
+        lang=private.get("lang", "en"),
     )
 
 
@@ -130,6 +132,7 @@ def handle_reply(
     elif last and last["status"] == "break":
         attempt_ok = False
 
+    s.private = {**s.private, "lang": detect_lang(text, s.private.get("lang", "en"))}
     reply = classify_reply(text, attempt_ok)
     _add_turn(db, s, "student", text, idempotency_key=key)
     move = next_move(st, reply)
@@ -137,7 +140,7 @@ def handle_reply(
     if move.action == "resolve":
         s.twin_problem = make_twin(st.misconception_id, s.question, _twin_seed(s.id, st.turns))
         if s.twin_problem:
-            msg += f" Now try this one on your own: {s.twin_problem}"
+            msg += f"{twin_intro(s.private.get('lang', 'en'))} {s.twin_problem}"
     s.state = st.to_json()
     _add_turn(db, s, "tutor", msg, level=st.level, source=source)
     db.commit()  # StaleDataError here means a concurrent reply won; the API turns it into 409

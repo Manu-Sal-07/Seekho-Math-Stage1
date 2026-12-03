@@ -5,7 +5,8 @@
     "chapter": "quadratic",
     "student_belief": "(a + b)^2 = a^2 + b^2",
     "counter_check": "Try a = 1, b = 2: (1 + 2)^2 is 9, but 1^2 + 2^2 is only 5.",
-    "probe_question": "What does (x + 3)^2 mean when you write it as a product of two brackets?"
+    "probe_question": "What does (x + 3)^2 mean when you write it as a product of two brackets?",
+    "error_type": "misconception"
   },
   {
     "id": "SQ_OF_DIFF",
@@ -13,7 +14,8 @@
     "chapter": "quadratic",
     "student_belief": "(a - b)^2 = a^2 - b^2 (or a^2 + b^2)",
     "counter_check": "Try a = 5, b = 2: (5 - 2)^2 is 9, but 5^2 - 2^2 is 21.",
-    "probe_question": "Write (a - b)^2 as (a - b)(a - b) and multiply it out. How many terms do you get?"
+    "probe_question": "Write (a - b)^2 as (a - b)(a - b) and multiply it out. How many terms do you get?",
+    "error_type": "misconception"
   },
   {
     "id": "SIGN_ON_TRANSPOSE",
@@ -21,7 +23,8 @@
     "chapter": "linear_equation",
     "student_belief": "a term keeps its sign when moved to the other side",
     "counter_check": "Take x + 2 = 5. If +2 kept its sign on the right you would get x = 5 + 2 = 7, and 7 + 2 is not 5.",
-    "probe_question": "What operation do you do to both sides to make the + 2 disappear from the left?"
+    "probe_question": "What operation do you do to both sides to make the + 2 disappear from the left?",
+    "error_type": "misconception"
   },
   {
     "id": "SQRT_OF_SUM",
@@ -29,7 +32,8 @@
     "chapter": "real_numbers",
     "student_belief": "sqrt(a + b) = sqrt(a) + sqrt(b)",
     "counter_check": "Try a = 9, b = 16: sqrt(25) is 5, but sqrt(9) + sqrt(16) is 7.",
-    "probe_question": "Put in simple numbers such as 9 and 16 on both sides. Do they match?"
+    "probe_question": "Put in simple numbers such as 9 and 16 on both sides. Do they match?",
+    "error_type": "misconception"
   },
   {
     "id": "LOST_ROOT",
@@ -37,7 +41,8 @@
     "chapter": "quadratic",
     "student_belief": "dividing both sides by x is always allowed",
     "counter_check": "x^2 = 3x has x = 0 as a solution too; dividing by x throws it away.",
-    "probe_question": "Is there any value of x for which the thing you divided by is zero?"
+    "probe_question": "Is there any value of x for which the thing you divided by is zero?",
+    "error_type": "misconception"
   },
   {
     "id": "AP_NTH_N_NOT_N_MINUS_1",
@@ -45,7 +50,8 @@
     "chapter": "ap",
     "student_belief": "a_n = a + n d",
     "counter_check": "For n = 1 the first term must be a. Your formula gives a + d.",
-    "probe_question": "What should the formula give for n = 1, the first term? Does yours?"
+    "probe_question": "What should the formula give for n = 1, the first term? Does yours?",
+    "error_type": "misconception"
   },
   {
     "id": "TRIG_SIN_COS_SWAP",
@@ -53,6 +59,25 @@
     "chapter": "trigonometry",
     "student_belief": "sin 30 = sqrt(3)/2 (the value of cos 30)",
     "counter_check": "In a 30-60-90 triangle the side opposite 30 degrees is the shortest side.",
-    "probe_question": "In a 30-60-90 triangle, which side is shortest, and which angle is opposite it?"
+    "probe_question": "In a 30-60-90 triangle, which side is shortest, and which angle is opposite it?",
+    "error_type": "slip"
+  },
+  {
+    "id": "ARITH_SLIP",
+    "name": "One number written wrongly in an otherwise correct step",
+    "chapter": "any",
+    "error_type": "slip",
+    "student_belief": "(none: the method is right, one number is off)",
+    "counter_check": "Redo just the arithmetic of this one step on the side, slowly, and compare with what you wrote.",
+    "probe_question": "Which single number in this line could have changed when you did the arithmetic?"
+  },
+  {
+    "id": "FRACTION_ADD",
+    "name": "Fractions added by adding tops and bottoms",
+    "chapter": "real_numbers",
+    "error_type": "misconception",
+    "student_belief": "a/b + c/d = (a + c)/(b + d)",
+    "counter_check": "Try 1/2 + 1/2: that is one whole, but (1 + 1)/(2 + 2) is 2/4, only half.",
+    "probe_question": "What must be true about the bottoms (denominators) before you can add two fractions?"
   }
 ]

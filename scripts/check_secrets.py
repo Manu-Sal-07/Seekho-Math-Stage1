@@ -16,15 +16,15 @@ from pathlib import Path
 
 PATTERNS: dict[str, re.Pattern[str]] = {
     "Google API key": re.compile(r"AIza[0-9A-Za-z_\-]{35}"),
+    "Google API key (new format)": re.compile(r"\bAQ\.[0-9A-Za-z_\-]{30,}"),
     "Anthropic API key": re.compile(r"sk-ant-[0-9A-Za-z_\-]{20,}"),
     "OpenAI-style key": re.compile(r"\bsk-(?:proj-)?[0-9A-Za-z]{32,}"),
     "Private key block": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
     # A non-empty assignment to a *_API_KEY variable in an env-style file
-    "Env API key value": re.compile(r"^[A-Z0-9_]*API_KEY\s*=\s*['\"]?[^\s'\"#]{12,}", re.MULTILINE),
+    "Env API key value": re.compile(r"^[A-Z0-9_]*API_KEY[ \t]*=[ \t]*['\"]?[^\s'\"#]{12,}", re.MULTILINE),
 }
 
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".lock"}
-ALLOWED_FILES = {".env.example"}
 
 
 def scan(path: Path) -> list[str]:
@@ -36,8 +36,6 @@ def scan(path: Path) -> list[str]:
         return []
     hits = []
     for name, pattern in PATTERNS.items():
-        if name == "Env API key value" and path.name in ALLOWED_FILES:
-            continue
         for match in pattern.finditer(text):
             line_no = text.count("\n", 0, match.start()) + 1
             hits.append(f"{path}:{line_no}: possible {name}")

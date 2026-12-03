@@ -1,30 +1,36 @@
 # Non-secret runtime configuration. Secrets live in .env only.
 #
-# Model IDs are deliberately NOT hard-coded in Python. They change often;
-# confirm them in the P1 bake-off (`GET /api/health/models` lists what each
-# provider actually serves) and edit here.
+# Free-tier design: Gemini (free tier) is the backbone. Any role can also use
+# an `openai_compatible` endpoint (Groq, OpenRouter ":free", NVIDIA NIM, or a
+# local Ollama) by setting OPENAI_COMPAT_BASE_URL / OPENAI_COMPAT_API_KEY in .env.
+# Model IDs are NOT hard-coded in Python: they change often, so confirm them in the
+# P1 bake-off and edit here. Free-tier limits change too, so check AI Studio.
+#
+# Each role: `primary`, then `fallbacks` tried in order (see ModelRouter, P1).
 
 models:
   reader_primary:            # handwriting -> lines (vision)
-    provider: gemini
-    id: gemini-3.1-pro-preview     # TODO(P1 bake-off): confirm vs gemini-flash-latest
+    primary:   {provider: gemini, id: gemini-flash-latest}
+    fallbacks:
+      - {provider: gemini, id: gemini-3.1-pro-preview}   # tight free quota; fallback only
+      - {provider: openai_compatible, id: qwen2.5-vl-72b-instruct}  # TODO(P1): confirm id on chosen host
   reader_secondary:          # independent second read (over-correction tripwire)
-    provider: anthropic
-    id: claude-opus-5-5
+    primary:   {provider: openai_compatible, id: qwen2.5-vl-72b-instruct}  # different model family
+    fallbacks:
+      - {provider: gemini, id: gemini-3.1-pro-preview}   # same family: weaker independence
   judge:                     # steps SymPy cannot check; reference solve
-    provider: anthropic
-    id: claude-opus-5-5
-    effort: high
+    primary:   {provider: gemini, id: gemini-flash-latest, thinking: high}
+    fallbacks:
+      - {provider: openai_compatible, id: llama-3.3-70b-versatile}
   tutor:                     # turns a chosen move into words
-    provider: anthropic
-    id: claude-opus-5-5
-    effort: low
-  tutor_fallback:
-    provider: gemini
-    id: gemini-flash-latest
+    primary:   {provider: gemini, id: gemini-flash-latest, thinking: low}
+    fallbacks:
+      - {provider: openai_compatible, id: llama-3.3-70b-versatile}
+      - {provider: template, id: library_hints}          # offline, no model needed
   classifier:                # student-reply labels, answer-leak check
-    provider: anthropic
-    id: claude-haiku-5-5
+    primary:   {provider: gemini, id: gemini-flash-lite-latest}   # TODO(P1): confirm alias
+    fallbacks:
+      - {provider: heuristic, id: regex_classifier}
 
 timeouts_s:
   read: 25

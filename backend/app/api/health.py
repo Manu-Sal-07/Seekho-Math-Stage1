@@ -13,5 +13,5 @@ def health() -> dict:
     return {
         "status": "ok",
         "providers_configured": settings.provider_configured(),
-        "models": {role: m.get("id") for role, m in models.items()},
+        "models": {role: m.get("primary", {}).get("id") for role, m in models.items()},
     }

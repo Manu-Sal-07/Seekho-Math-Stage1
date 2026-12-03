@@ -12,7 +12,7 @@ def result(*exprs):
 
 def test_formatting_differences_agree():
     assert lines_agree("x^2 - 5x + 6 = 0", "x**2-5*x+6=0".replace("*x", "x"), 0.92)
-    assert normalize_expr("2×x − 3") == "2*x-3"
+    assert normalize_expr("2×x − 3") == normalize_expr("2x-3") == "2x-3"
 
 
 def test_over_correction_is_disputed():

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "AP_NTH_TERM",
+    "lhs": "a_n",
+    "symbols": ["a", "n", "d"],
+    "correct": "a + (n - 1)*d",
+    "wrong": [{"misconception_id": "AP_NTH_N_NOT_N_MINUS_1", "expr": "a + n*d"}]
+  },
+  {
+    "id": "AP_SUM",
+    "lhs": "S_n",
+    "symbols": ["a", "n", "d", "l"],
+    "correct": "n/2*(2*a + (n - 1)*d)",
+    "wrong": []
+  }
+]

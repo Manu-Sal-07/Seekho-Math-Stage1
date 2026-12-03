@@ -26,6 +26,9 @@ def normalize_expr(s: str) -> str:
         s = s.replace(old, new)
     s = re.sub(r"\s+", "", s)
     s = s.replace("**", "^")
+    # Multiplication may be written 2x, 2*x or n.d; for comparing transcriptions they are the same.
+    s = re.sub(r"(?<!\d)\.|\.(?!\d)", "", s)
+    s = s.replace("*", "")
     return s
 
 

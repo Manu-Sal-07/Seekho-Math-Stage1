@@ -33,6 +33,8 @@ from app.services.reader_schema import ReadLine, ReadResult
 from app.services.reconcile import _align, normalize_expr
 
 GOLDEN = BACKEND_DIR / "eval" / "golden"
+RAW_DIR = GOLDEN.parent / "results"
+RAW_DIR.mkdir(exist_ok=True)
 
 
 def configured_candidates(settings) -> list[Candidate]:
@@ -97,6 +99,7 @@ def main() -> None:
         if provider is None:
             print(f"skip {cand.label}: provider not configured")
             continue
+        raw_dump: dict = {}
         totals = {"lines": 0, "matched": 0, "missed": 0, "fixed_errors": 0, "false_extra": 0}
         latencies, failures, false_accusation_risk = [], 0, 0
         for lb in labels:
@@ -114,11 +117,15 @@ def main() -> None:
                 print(f"  {cand.label} {lb['image']}: FAILED {exc}")
                 continue
             latencies.append(time.perf_counter() - t0)
+            raw_dump[lb["image"]] = res.model_dump()
             s = score(lb, res)
             for k in totals:
                 totals[k] += s[k]
             if lb["error_type"] == "none" and s["matched"] < s["lines"]:
                 false_accusation_risk += 1  # correct solution not transcribed exactly
+        (RAW_DIR / f"raw_{cand.label.replace(':', '_')}.json").write_text(
+            json.dumps(raw_dump, indent=1), encoding="utf-8"
+        )
         n = totals["lines"] or 1
         rows.append({
             "model": cand.label,

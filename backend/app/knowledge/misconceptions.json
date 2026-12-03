@@ -1,0 +1,58 @@
+[
+  {
+    "id": "SQ_OF_SUM",
+    "name": "Square of a sum treated as sum of squares",
+    "chapter": "quadratic",
+    "student_belief": "(a + b)^2 = a^2 + b^2",
+    "counter_check": "Try a = 1, b = 2: (1 + 2)^2 is 9, but 1^2 + 2^2 is only 5.",
+    "probe_question": "What does (x + 3)^2 mean when you write it as a product of two brackets?"
+  },
+  {
+    "id": "SQ_OF_DIFF",
+    "name": "Square of a difference treated as difference of squares",
+    "chapter": "quadratic",
+    "student_belief": "(a - b)^2 = a^2 - b^2 (or a^2 + b^2)",
+    "counter_check": "Try a = 5, b = 2: (5 - 2)^2 is 9, but 5^2 - 2^2 is 21.",
+    "probe_question": "Write (a - b)^2 as (a - b)(a - b) and multiply it out. How many terms do you get?"
+  },
+  {
+    "id": "SIGN_ON_TRANSPOSE",
+    "name": "Sign not changed when a term crosses the equals sign",
+    "chapter": "linear_equation",
+    "student_belief": "a term keeps its sign when moved to the other side",
+    "counter_check": "Take x + 2 = 5. If +2 kept its sign on the right you would get x = 5 + 2 = 7, and 7 + 2 is not 5.",
+    "probe_question": "What operation do you do to both sides to make the + 2 disappear from the left?"
+  },
+  {
+    "id": "SQRT_OF_SUM",
+    "name": "Square root split over a sum",
+    "chapter": "real_numbers",
+    "student_belief": "sqrt(a + b) = sqrt(a) + sqrt(b)",
+    "counter_check": "Try a = 9, b = 16: sqrt(25) is 5, but sqrt(9) + sqrt(16) is 7.",
+    "probe_question": "Put in simple numbers such as 9 and 16 on both sides. Do they match?"
+  },
+  {
+    "id": "LOST_ROOT",
+    "name": "A solution lost when dividing by the unknown",
+    "chapter": "quadratic",
+    "student_belief": "dividing both sides by x is always allowed",
+    "counter_check": "x^2 = 3x has x = 0 as a solution too; dividing by x throws it away.",
+    "probe_question": "Is there any value of x for which the thing you divided by is zero?"
+  },
+  {
+    "id": "AP_NTH_N_NOT_N_MINUS_1",
+    "name": "nth term of an AP uses n instead of n - 1",
+    "chapter": "ap",
+    "student_belief": "a_n = a + n d",
+    "counter_check": "For n = 1 the first term must be a. Your formula gives a + d.",
+    "probe_question": "What should the formula give for n = 1, the first term? Does yours?"
+  },
+  {
+    "id": "TRIG_SIN_COS_SWAP",
+    "name": "sin and cos values swapped for a standard angle",
+    "chapter": "trigonometry",
+    "student_belief": "sin 30 = sqrt(3)/2 (the value of cos 30)",
+    "counter_check": "In a 30-60-90 triangle the side opposite 30 degrees is the shortest side.",
+    "probe_question": "In a 30-60-90 triangle, which side is shortest, and which angle is opposite it?"
+  }
+]

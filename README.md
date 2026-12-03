@@ -10,7 +10,7 @@ An AI maths tutor for Class 10 students. A student uploads a photo of a question
 |---|---|---|
 | P0 | Skeleton, FastAPI + React shell, secret scanning, golden-set format | ✅ done |
 | P1 | Handwriting reader: image hardening, two independent readers, reconciliation, model fallback chain, bake-off script | ✅ built; final model choice waits for the bake-off on real handwritten photos (see notes) |
-| P2 | Step verifier (SymPy sandbox), first-break finder, error typing | ⏳ next |
+| P2 | Step verifier (SymPy sandbox), first-break finder, error typing | ✅ built: finds the exact first break on all 6 labelled golden pages, 0 false accusations |
 | P3 | Tutoring policy engine (L1-L5), tutor wording, answer-leak guard, twin problem | |
 | P4 | Web UI: upload, confirm overlay, tutor chat | |
 | P5 | Misconception library, Hindi/Hinglish, evaluation numbers | |
@@ -22,6 +22,9 @@ Findings from running it live on the Gemini free tier:
 - If both readers end up on the same model the result is reported as single-reader, not as agreement.
 - A planted mistake (`(x+3)^2 → x^2 + 9`) was copied faithfully, not silently corrected. This was one synthetic page rendered in a handwriting-style font, not real handwriting, so it is a smoke test, not evidence of accuracy.
 - A read took about 30 s that evening because of the failovers; speed will be tuned once real photos give us numbers.
+
+**P2 notes.** `POST /api/verify` takes the question and the student's confirmed lines and returns, per line, `ok` / `break` / `unverifiable`, plus the **first** line that does not follow. Student text is never passed to `eval` or `sympify`: a hand-written whitelist parser builds the maths, and the checking runs in a separate worker process that is killed if it overruns. Equations are compared by solution set (a valid step neither loses nor adds a root); linear systems by linear span. Common mistakes (square of a sum, sign not flipped when a term crosses `=`, lost root, AP formula with `n` instead of `n-1`, swapped sin/cos value) are recognised by trying the wrong rewrite and seeing whether the student's line matches it; that label stays server-side. When unsure, such as an unreadable line, an unsupported step or a word problem, it says "cannot check" and never blames the student. Offline score: `uv run python -m eval.verify_golden`.
+
 
 ## How it works (short)
 

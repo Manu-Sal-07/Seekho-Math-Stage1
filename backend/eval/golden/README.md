@@ -37,3 +37,8 @@ Add an entry to `labels.json` per photo (schema: `labels.schema.json`):
 - `misconception_id`: optional, from `app/knowledge/misconceptions.json` (for example `SQ_OF_SUM`).
 
 Writing the line-by-line text yourself is what lets us measure **over-correction**: any reader output that "improves" your wrong line counts as a failure.
+
+## Current set (draft)
+
+`images/` holds 12 tiles cut from one contact sheet (`image.png`, 1408x768, upscaled 2x). The pages look AI-generated, so this is a **synthetic stand-in**, not real student handwriting; replace or extend it with real notebook photos (see the table above).
+`labels.json` has **draft** labels for the 6 pages that read unambiguously (01, 02, 04, 05a, 06, 10), written by Claude and marked in `label_source`. They need checking by a person. Pages 03, 05b, 07, 08a, 08b and 09 are unlabelled on purpose: two-column layouts, a crossed-out line, or a Devanagari line whose intended reading is unclear.

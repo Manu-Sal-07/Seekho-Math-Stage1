@@ -5,25 +5,82 @@
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["image", "chapter", "question", "lines", "first_break_line", "error_type"],
+    "required": [
+      "image",
+      "chapter",
+      "question",
+      "lines",
+      "first_break_line",
+      "error_type"
+    ],
     "properties": {
-      "image": { "type": "string", "description": "File name inside images/" },
+      "image": {
+        "type": "string",
+        "description": "File name inside images/"
+      },
       "chapter": {
         "type": "string",
-        "enum": ["real_numbers", "polynomials", "linear_pair", "linear_equation", "quadratic", "ap", "triangles", "coordinate_geometry", "trigonometry", "mensuration", "statistics", "probability"]
+        "enum": [
+          "real_numbers",
+          "polynomials",
+          "linear_pair",
+          "linear_equation",
+          "quadratic",
+          "ap",
+          "triangles",
+          "coordinate_geometry",
+          "trigonometry",
+          "mensuration",
+          "statistics",
+          "probability"
+        ]
       },
-      "question": { "type": "string" },
+      "question": {
+        "type": "string"
+      },
       "lines": {
         "type": "array",
-        "items": { "type": "string" },
+        "items": {
+          "type": "string"
+        },
         "minItems": 1,
         "description": "Student's working, one entry per written line, EXACTLY as written (mistakes included)."
       },
-      "first_break_line": { "type": ["integer", "null"], "minimum": 1 },
-      "error_type": { "type": "string", "enum": ["slip", "procedural", "misconception", "prerequisite", "none"] },
-      "misconception_id": { "type": ["string", "null"] },
-      "language_notes": { "type": "string", "description": "e.g. 'Hindi words between lines'" },
-      "conditions": { "type": "string", "description": "e.g. 'dim light, slanted, crossed-out line 3'" }
+      "first_break_line": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "error_type": {
+        "type": "string",
+        "enum": [
+          "slip",
+          "procedural",
+          "misconception",
+          "prerequisite",
+          "none"
+        ]
+      },
+      "misconception_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "language_notes": {
+        "type": "string",
+        "description": "e.g. 'Hindi words between lines'"
+      },
+      "conditions": {
+        "type": "string",
+        "description": "e.g. 'dim light, slanted, crossed-out line 3'"
+      },
+      "label_source": {
+        "type": "string",
+        "description": "Who wrote the label and whether it is verified"
+      }
     }
   }
 }

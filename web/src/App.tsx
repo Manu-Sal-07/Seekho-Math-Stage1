@@ -1,55 +1,78 @@
-import { useState } from 'react'
-import type { ReadResponse, SessionView } from './api/client'
-import { Chat } from './components/Chat'
-import { Confirm } from './components/Confirm'
-import { Start } from './components/Start'
-import { Logo, Stepper } from './components/ui'
+import { useState } from "react";
+import type { ReadResponse, SessionView } from "./api/client";
+import { Chat } from "./components/Chat";
+import { Confirm } from "./components/Confirm";
+import { Start } from "./components/Start";
+import { Logo, Stepper } from "./components/ui";
 
 type Step =
-  | { name: 'start' }
-  | { name: 'confirm'; read: ReadResponse; photo: string | null }
-  | { name: 'chat'; session: SessionView; question: string; lines: string[] }
+  | { name: "start" }
+  | { name: "confirm"; read: ReadResponse; photo: string | null }
+  | {
+      name: "chat";
+      session: SessionView;
+      question: string;
+      lines: string[];
+      photo: string | null;
+      boxes: (number[] | null)[];
+    };
 
 export default function App() {
-  const [step, setStep] = useState<Step>({ name: 'start' })
-  const current = step.name === 'start' ? 0 : step.name === 'confirm' ? 1 : 2
+  const [step, setStep] = useState<Step>({ name: "start" });
+  const current = step.name === "start" ? 0 : step.name === "confirm" ? 1 : 2;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-8 sm:px-6">
       <header className="flex items-center justify-between gap-4 py-4">
-        <button type="button" onClick={() => setStep({ name: 'start' })} aria-label="Start over">
+        <button
+          type="button"
+          onClick={() => setStep({ name: "start" })}
+          aria-label="Start over"
+        >
           <Logo />
         </button>
         <Stepper current={current} />
       </header>
 
       <main className="flex flex-1 flex-col gap-5">
-        {step.name === 'start' && (
-          <Start onRead={(read, photo) => setStep({ name: 'confirm', read, photo })} />
+        {step.name === "start" && (
+          <Start
+            onRead={(read, photo) => setStep({ name: "confirm", read, photo })}
+          />
         )}
-        {step.name === 'confirm' && (
+        {step.name === "confirm" && (
           <Confirm
             read={step.read}
             photo={step.photo}
-            onBack={() => setStep({ name: 'start' })}
-            onStarted={(session, question, lines) =>
-              setStep({ name: 'chat', session, question, lines })
+            onBack={() => setStep({ name: "start" })}
+            onStarted={(session, question, lines, boxes) =>
+              setStep({
+                name: "chat",
+                session,
+                question,
+                lines,
+                photo: step.photo,
+                boxes,
+              })
             }
           />
         )}
-        {step.name === 'chat' && (
+        {step.name === "chat" && (
           <Chat
             initial={step.session}
             question={step.question}
             lines={step.lines}
-            onRestart={() => setStep({ name: 'start' })}
+            photo={step.photo}
+            boxes={step.boxes}
+            onRestart={() => setStep({ name: "start" })}
           />
         )}
       </main>
 
       <footer className="pt-8 text-center text-xs text-ink-soft">
-        Use your own notebook or made-up working. Photos and voice go to AI services.
+        Use your own notebook or made-up working. Photos and voice go to AI
+        services.
       </footer>
     </div>
-  )
+  );
 }

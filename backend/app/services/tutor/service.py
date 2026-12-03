@@ -1,0 +1,144 @@
+"""Session orchestration: verify -> pick a move -> word it -> persist. One call per student turn."""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import Turn, TutorSession
+from app.providers.router import ModelRouter
+from app.services.tutor import wording
+from app.services.tutor.policy import TutorState, classify_reply, next_move, opening_move
+from app.services.tutor.twin import make_twin
+from app.services.verifier.algebra import misconceptions
+
+
+class SessionClosed(Exception):
+    pass
+
+
+class TurnLimit(Exception):
+    pass
+
+
+@dataclass
+class Checker:
+    """Runs a verification job (in the sandbox in production, a fake in unit tests)."""
+
+    run: callable  # (payload: dict) -> dict
+
+
+def _twin_seed(session_id: str, turns: int) -> int:
+    return int(hashlib.sha256(f"{session_id}:{turns}".encode()).hexdigest()[:8], 16)
+
+
+def _add_turn(db: Session, s: TutorSession, role: str, text: str, **kw) -> None:
+    db.add(Turn(session_id=s.id, idx=len(s.turns), role=role, text=text, **kw))
+    db.flush()
+    db.refresh(s)
+
+
+def _tutor_words(router, s: TutorSession, move, student_text: str = "") -> tuple[str, str]:
+    st = TutorState.from_json(s.state)
+    private = s.private
+    return wording.render(
+        router,
+        move,
+        break_line=st.break_line,
+        prev_line=private.get("ref_line", st.break_line - 1),
+        kind=st.kind,
+        misconception=misconceptions().get(st.misconception_id or ""),
+        correct_step=private.get("correct_step"),
+        secrets=private.get("secrets", []),
+        student_text=student_text,
+    )
+
+
+def start_session(
+    db: Session,
+    checker: Checker,
+    router: ModelRouter | None,
+    question: str | None,
+    lines: list[str],
+) -> tuple[TutorSession, dict]:
+    result = checker.run({"question": question, "lines": lines, "want_private": True})
+    brk = result.get("first_break")
+    s = TutorSession(question=question, lines=lines, state={}, private={})
+    if brk is None:
+        s.state = TutorState(break_line=0, kind="none", status="resolved").to_json()
+        db.add(s)
+        db.flush()
+        db.refresh(s)
+        msg = {
+            "all_steps_check_out": "I checked every step and each one follows from the one before.",
+            "partly_checked": "I found no mistake in the lines I could check, but I could not "
+            "check all of them. Ask your teacher to look at the rest.",
+        }.get(
+            result["overall"], "I could not check this working, so I can't say where it goes wrong."
+        )
+        _add_turn(db, s, "tutor", msg, source="template")
+        db.commit()
+        return s, result
+    internal = brk["internal"]
+    st = TutorState(
+        break_line=brk["line_no"],
+        kind=brk["kind"],
+        misconception_id=internal.get("misconception_id"),
+    )
+    s.state = st.to_json()
+    s.private = {**result.get("private", {}), "ref_line": internal.get("ref_line", 0)}
+    db.add(s)
+    db.flush()
+    db.refresh(s)
+    text, source = _tutor_words(router, s, opening_move(st))
+    _add_turn(db, s, "tutor", text, level=1, source=source)
+    db.commit()
+    return s, result
+
+
+def handle_reply(
+    db: Session,
+    checker: Checker,
+    router: ModelRouter | None,
+    session_id: str,
+    text: str,
+    key: str | None,
+    max_turns: int,
+) -> TutorSession:
+    s = db.get(TutorSession, session_id)
+    if s is None:
+        raise KeyError(session_id)
+    if key:
+        seen = db.scalar(select(Turn).where(Turn.session_id == s.id, Turn.idempotency_key == key))
+        if seen is not None:
+            return s  # a retried request: return the stored outcome, do nothing twice
+    st = TutorState.from_json(s.state)
+    if st.status != "tutoring":
+        raise SessionClosed(st.status)
+    if len(s.turns) >= max_turns:
+        raise TurnLimit()
+
+    # Is the reply a maths line that repairs the broken step?
+    attempt_ok: bool | None = None
+    probe = checker.run({"question": s.question, "lines": [*s.lines[: st.break_line - 1], text]})
+    last = probe["lines"][-1] if probe["lines"] else None
+    if last and last["status"] == "ok":
+        attempt_ok = True
+    elif last and last["status"] == "break":
+        attempt_ok = False
+
+    reply = classify_reply(text, attempt_ok)
+    _add_turn(db, s, "student", text, idempotency_key=key)
+    move = next_move(st, reply)
+    msg, source = _tutor_words(router, s, move, text)
+    if move.action == "resolve":
+        s.twin_problem = make_twin(st.misconception_id, s.question, _twin_seed(s.id, st.turns))
+        if s.twin_problem:
+            msg += f" Now try this one on your own: {s.twin_problem}"
+    s.state = st.to_json()
+    _add_turn(db, s, "tutor", msg, level=st.level, source=source)
+    db.commit()  # StaleDataError here means a concurrent reply won; the API turns it into 409
+    return s

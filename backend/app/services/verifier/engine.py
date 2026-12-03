@@ -219,7 +219,10 @@ def verify(question: str | None, lines: list[str]) -> VerifyResult:
             out = _break("copy_mismatch", n, 0, out.internal)
         if out.status == "break":
             first_break = FirstBreak(
-                line_no=n, kind=out.kind, summary=out.summary, internal=out.internal
+                line_no=n,
+                kind=out.kind,
+                summary=out.summary,
+                internal={**out.internal, "ref_line": ctx.ref_no},
             )
             verdicts.append(LineVerdict(line_no=n, status="break"))
             break
@@ -248,5 +251,23 @@ def _overall(verdicts: list[LineVerdict], brk: FirstBreak | None) -> Overall:
 
 
 def verify_job(payload: dict) -> dict:
-    """Entry point for the sandbox worker: plain dict in, plain dict out."""
-    return verify(payload.get("question"), payload["lines"]).model_dump()
+    """Entry point for the sandbox worker: plain dict in, plain dict out.
+
+    With `want_private` it also returns teacher-side material for the tutor (the corrected
+    step and strings a tutor message must not contain). It is computed here, in the sandbox,
+    because it needs SymPy solves.
+    """
+    question, lines = payload.get("question"), payload["lines"]
+    result = verify(question, lines)
+    out = result.model_dump()
+    if payload.get("want_private") and result.first_break is not None:
+        from app.services.tutor.correction import correct_step, secret_strings
+
+        internal = result.first_break.internal
+        ref_line = internal.get("ref_line", 0)
+        qp = parse_question(question) if question else None
+        ref = parse_line(lines[ref_line - 1]) if ref_line else qp
+        formula = next((f for f in algebra.formulas() if f["id"] == internal.get("formula")), None)
+        step = correct_step(ref, internal, formula)
+        out["private"] = {"correct_step": step, "secrets": secret_strings(qp, step)}
+    return out

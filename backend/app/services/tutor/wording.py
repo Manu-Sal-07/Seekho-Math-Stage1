@@ -59,7 +59,7 @@ def draft(
 ) -> str:
     local = local_draft(lang, move.action, move.level, break_line, prev_line, correct_step)
     if local is not None:
-        return local
+        return local[0].upper() + local[1:]
     n = break_line
     p = f"line {prev_line}" if prev_line else "the question"
     if move.action == "decline":
@@ -77,7 +77,7 @@ def draft(
     lv = move.level
     if lv == 1:
         return (
-            f"Your first few lines are fine up to {p}. Take another careful look at "
+            f"Everything up to {p} checks out. Take another careful look at "
             f"line {n}: how did you get it from {p}?"
         )
     if lv == 2:

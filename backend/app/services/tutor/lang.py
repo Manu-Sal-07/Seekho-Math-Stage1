@@ -32,7 +32,7 @@ def _ref(lang: str, prev_line: int) -> str:
 
 _T = {
     "hi": {
-        1: "आपकी पहली कुछ पंक्तियाँ {p} तक ठीक हैं। पंक्ति {n} को ध्यान से फिर देखिए: आपने इसे {p} से कैसे पाया?",
+        1: "{p} तक सब ठीक है। पंक्ति {n} को ध्यान से फिर देखिए: आपने इसे {p} से कैसे पाया?",
         2: "{p} से पंक्ति {n} तक आपने कौन-सा नियम या क्रिया लगाई? हर तरफ़ क्या किया, लिखिए।",
         3: "एक जाँच: जो मान {p} में सही बैठता है, वह पंक्ति {n} में भी सही बैठना चाहिए। "
         "दोनों में कोई मान रखकर देखिए।",
@@ -47,7 +47,7 @@ _T = {
         "twin": " अब इसे अपने आप हल कीजिए:",
     },
     "hinglish": {
-        1: "Aapki shuruaati lines {p} tak theek hain. Line {n} ko dhyan se dobara dekhiye: "
+        1: "{p} tak sab theek hai. Line {n} ko dhyan se dobara dekhiye: "
         "aapne ise {p} se kaise nikala?",
         2: "{p} se line {n} tak aapne kaunsa rule ya operation lagaya? Dono taraf kya kiya, "
         "likh kar dikhaiye.",

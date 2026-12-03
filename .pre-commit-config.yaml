@@ -1,0 +1,17 @@
+# Install once:  uv tool install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: check-secrets
+        name: block API keys / secrets
+        entry: python scripts/check_secrets.py
+        language: system
+        pass_filenames: true
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/

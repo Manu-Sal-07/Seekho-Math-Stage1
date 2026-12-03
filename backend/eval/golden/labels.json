@@ -1,0 +1,35 @@
+[
+  {
+    "image": "01_quad_square_of_sum.jpg",
+    "chapter": "quadratic",
+    "question": "Solve (x+3)^2 = 2x + 15",
+    "lines": [
+      "(x+3)^2 = 2x + 15",
+      "x^2 + 9 = 2x + 15",
+      "x^2 - 2x + 9 - 15 = 0",
+      "x^2 - 2x - 6 = 0"
+    ],
+    "first_break_line": 2,
+    "error_type": "misconception",
+    "misconception_id": "SQ_OF_SUM",
+    "language_notes": "",
+    "conditions": "EXAMPLE ENTRY: replace lines with exactly what you wrote"
+  },
+  {
+    "image": "10_correct_solution.jpg",
+    "chapter": "quadratic",
+    "question": "Solve x^2 - 5x + 6 = 0",
+    "lines": [
+      "x^2 - 5x + 6 = 0",
+      "x^2 - 2x - 3x + 6 = 0",
+      "x(x - 2) - 3(x - 2) = 0",
+      "(x - 2)(x - 3) = 0",
+      "x = 2 or x = 3"
+    ],
+    "first_break_line": null,
+    "error_type": "none",
+    "misconception_id": null,
+    "language_notes": "",
+    "conditions": "EXAMPLE ENTRY: replace lines with exactly what you wrote"
+  }
+]

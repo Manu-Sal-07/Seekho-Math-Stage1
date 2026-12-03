@@ -1,0 +1,44 @@
+# Non-secret runtime configuration. Secrets live in .env only.
+#
+# Model IDs are deliberately NOT hard-coded in Python. They change often;
+# confirm them in the P1 bake-off (`GET /api/health/models` lists what each
+# provider actually serves) and edit here.
+
+models:
+  reader_primary:            # handwriting -> lines (vision)
+    provider: gemini
+    id: gemini-3.1-pro-preview     # TODO(P1 bake-off): confirm vs gemini-flash-latest
+  reader_secondary:          # independent second read (over-correction tripwire)
+    provider: anthropic
+    id: claude-opus-5-5
+  judge:                     # steps SymPy cannot check; reference solve
+    provider: anthropic
+    id: claude-opus-5-5
+    effort: high
+  tutor:                     # turns a chosen move into words
+    provider: anthropic
+    id: claude-opus-5-5
+    effort: low
+  tutor_fallback:
+    provider: gemini
+    id: gemini-flash-latest
+  classifier:                # student-reply labels, answer-leak check
+    provider: anthropic
+    id: claude-haiku-5-5
+
+timeouts_s:
+  read: 25
+  judge: 40
+  tutor: 12
+  classifier: 5
+  sympy_step: 3
+
+limits:
+  max_upload_mb: 8
+  max_image_side_px: 2048
+  max_turns_per_session: 40
+  max_expr_chars: 300
+
+tutoring:
+  max_level: 5               # L1 point .. L5 reveal-this-step-only
+  judge_min_confidence: 0.75 # below this, never accuse: ask the student to explain

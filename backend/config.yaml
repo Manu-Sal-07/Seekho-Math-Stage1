@@ -1,42 +1,52 @@
 # Non-secret runtime configuration. Secrets live in .env only.
 #
-# Free-tier design: Gemini (free tier) is the backbone. Any role can also use
-# an `openai_compatible` endpoint (Groq, OpenRouter ":free", NVIDIA NIM, or a
-# local Ollama) by setting OPENAI_COMPAT_BASE_URL / OPENAI_COMPAT_API_KEY in .env.
-# Model IDs are NOT hard-coded in Python: they change often, so confirm them in the
-# P1 bake-off and edit here. Free-tier limits change too, so check AI Studio.
+# Free-tier design: Gemini (free tier) is the backbone. Any role can also use an
+# `openai_compatible` endpoint (Groq, OpenRouter ":free", NVIDIA NIM, or local Ollama)
+# by setting OPENAI_COMPAT_BASE_URL (and OPENAI_COMPAT_API_KEY) in .env; if they are
+# unset that candidate is simply skipped.
 #
-# Each role: `primary`, then `fallbacks` tried in order (see ModelRouter, P1).
+# Model IDs are NOT hard-coded in Python. IDs below come from models.list() for the project's
+# key (2026-12-03) and are call-tested in the P1 bake-off. NOTE: models.list() also shows
+# models that then 404 (gemini-2.5-pro: "no longer available to new users").
+# 2026-12-03 evening, image-call test: only 3.6-flash and 3.5-flash-lite answered; 3.8/3.7/
+# 3.1-flash-lite returned 503 (overload) and the 2.5 family 404s. Order = newest first, then
+# whatever works; the router's circuit breaker learns which are currently down.
+# Free-tier quotas change, so check AI Studio. Each role: `primary`, then `fallbacks` tried in order.
 
 models:
   reader_primary:            # handwriting -> lines (vision)
-    primary:   {provider: gemini, id: gemini-flash-latest}
+    primary:   {provider: gemini, id: gemini-3.8-flash}
     fallbacks:
-      - {provider: gemini, id: gemini-3.1-pro-preview}   # tight free quota; fallback only
-      - {provider: openai_compatible, id: qwen2.5-vl-72b-instruct}  # TODO(P1): confirm id on chosen host
+      - {provider: gemini, id: gemini-3.7-flash}
+      - {provider: gemini, id: gemini-3.6-flash}
+      - {provider: gemini, id: gemini-3.5-flash-lite}
   reader_secondary:          # independent second read (over-correction tripwire)
-    primary:   {provider: openai_compatible, id: qwen2.5-vl-72b-instruct}  # different model family
+    primary:   {provider: openai_compatible, id: qwen2.5-vl-72b-instruct}  # confirm id on chosen host
     fallbacks:
-      - {provider: gemini, id: gemini-3.1-pro-preview}   # same family: weaker independence
+      - {provider: gemini, id: gemini-3.6-flash}         # same family; weaker independence
+      - {provider: gemini, id: gemini-3.5-flash-lite}
   judge:                     # steps SymPy cannot check; reference solve
-    primary:   {provider: gemini, id: gemini-flash-latest, thinking: high}
+    primary:   {provider: gemini, id: gemini-3.8-flash}
     fallbacks:
+      - {provider: gemini, id: gemini-3.6-flash}
       - {provider: openai_compatible, id: llama-3.3-70b-versatile}
   tutor:                     # turns a chosen move into words
-    primary:   {provider: gemini, id: gemini-flash-latest, thinking: low}
+    primary:   {provider: gemini, id: gemini-3.8-flash}
     fallbacks:
+      - {provider: gemini, id: gemini-3.6-flash}
       - {provider: openai_compatible, id: llama-3.3-70b-versatile}
       - {provider: template, id: library_hints}          # offline, no model needed
   classifier:                # student-reply labels, answer-leak check
-    primary:   {provider: gemini, id: gemini-flash-lite-latest}   # TODO(P1): confirm alias
+    primary:   {provider: gemini, id: gemini-3.5-flash-lite}
     fallbacks:
+      - {provider: gemini, id: gemini-3.1-flash-lite}
       - {provider: heuristic, id: regex_classifier}
 
 timeouts_s:
-  read: 25
+  read: 40
   judge: 40
-  tutor: 12
-  classifier: 5
+  tutor: 15
+  classifier: 8
   sympy_step: 3
 
 limits:
@@ -44,6 +54,10 @@ limits:
   max_image_side_px: 2048
   max_turns_per_session: 40
   max_expr_chars: 300
+
+reader:
+  agree_similarity: 0.92     # formatting-only differences between the two readers
+  min_line_confidence: 0.70  # below this the line is shown for confirmation
 
 tutoring:
   max_level: 5               # L1 point .. L5 reveal-this-step-only

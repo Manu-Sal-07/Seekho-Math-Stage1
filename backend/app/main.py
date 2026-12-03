@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import health, read
 from app.core.settings import get_settings
 
 
@@ -20,6 +20,7 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "Idempotency-Key"],
     )
     app.include_router(health.router)
+    app.include_router(read.router)
     return app
 
 

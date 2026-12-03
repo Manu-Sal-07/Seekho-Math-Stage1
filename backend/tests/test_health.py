@@ -11,7 +11,12 @@ def test_health_ok_and_never_leaks_keys(monkeypatch):
     body = resp.json()
     assert body["status"] == "ok"
     # Only booleans about providers, never key material
-    assert set(body["providers_configured"]) == {"gemini", "anthropic", "sarvam"}
+    assert set(body["providers_configured"]) == {
+        "gemini",
+        "anthropic",
+        "sarvam",
+        "openai_compatible",
+    }
     assert all(isinstance(v, bool) for v in body["providers_configured"].values())
     assert "api_key" not in resp.text.lower()
 

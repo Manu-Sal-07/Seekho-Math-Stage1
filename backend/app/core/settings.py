@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     sarvam_api_key: SecretStr | None = None
+    # Any OpenAI-compatible host (Groq, OpenRouter, NVIDIA NIM, local Ollama...)
+    openai_compat_base_url: str | None = None
+    openai_compat_api_key: SecretStr | None = None
 
     database_url: str = "sqlite:///./storage/seekho.db"
     storage_dir: Path = Path("./storage")
@@ -52,6 +55,7 @@ class Settings(BaseSettings):
             "gemini": bool(self.gemini_api_key and self.gemini_api_key.get_secret_value()),
             "anthropic": bool(self.anthropic_api_key and self.anthropic_api_key.get_secret_value()),
             "sarvam": bool(self.sarvam_api_key and self.sarvam_api_key.get_secret_value()),
+            "openai_compatible": bool(self.openai_compat_base_url),
         }
 
 

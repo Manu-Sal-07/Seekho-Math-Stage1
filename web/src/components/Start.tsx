@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import { api, type ReadResponse } from '../api/client'
+import { Alert, Button } from './ui'
 
 type Props = { onRead: (r: ReadResponse, photo: string | null) => void }
 
-// With no photo, the student types the question and each line of working.
-function manualRead(question: string, text: string): ReadResponse {
-  const lines = text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l, i) => ({
+function typedRead(question: string, lines: string[]): ReadResponse {
+  return {
+    question_text: question,
+    lines: lines.map((l, i) => ({
       line_no: i + 1,
       latex: l,
       plain_expr: l,
@@ -20,19 +18,31 @@ function manualRead(question: string, text: string): ReadResponse {
       status: 'agreed' as const,
       needs_confirmation: false,
       alt_plain_expr: null,
-    }))
-  return {
-    question_text: question,
-    lines,
+    })),
     warnings: [],
     readers: { primary: 'typed', secondary: null, notes: [] },
   }
 }
 
+const EXAMPLES = [
+  {
+    title: 'Linear equation',
+    hint: 'A sign slips when a term crosses the equals sign',
+    question: 'Solve 5x - 7 = 2x + 8',
+    lines: ['5x - 7 = 2x + 8', '5x - 2x = 8 - 7', '3x = 1', 'x = 1/3'],
+  },
+  {
+    title: 'Square of a sum',
+    hint: '(x + 3)² is expanded too quickly',
+    question: 'Solve (x + 3)^2 = 2x + 15',
+    lines: ['(x + 3)^2 = 2x + 15', 'x^2 + 9 = 2x + 15', 'x^2 - 2x - 6 = 0'],
+  },
+]
+
 export function Start({ onRead }: Props) {
+  const [mode, setMode] = useState<'photo' | 'type'>('photo')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [typing, setTyping] = useState(false)
   const [question, setQuestion] = useState('')
   const [working, setWorking] = useState('')
 
@@ -41,81 +51,138 @@ export function Start({ onRead }: Props) {
     setBusy(true)
     setError(null)
     try {
-      const read = await api.read(file)
-      onRead(read, URL.createObjectURL(file))
+      onRead(await api.read(file), URL.createObjectURL(file))
     } catch (e) {
-      setError((e as Error).message)
-      setTyping(true) // the reader may be down: offer manual entry straight away
+      setError(`${(e as Error).message} You can type your lines instead.`)
+      setMode('type')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4">
-      <div>
-        <h2 className="font-medium">1. Photo of your question and your working</h2>
-        <p className="mt-1 text-xs text-neutral-600">
-          Use your own notebook page. Don't include your name or face. The photo is sent to an AI
-          reader, so keep it to the maths.
+    <>
+      <section className="pt-2">
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          Show me your working.
+        </h1>
+        <p className="mt-3 max-w-prose text-lg text-ink-soft">
+          I find the line where it went off track, then help you fix it yourself. I won’t hand you
+          the answer.
         </p>
+      </section>
+
+      <div role="tablist" aria-label="How to share your working" className="flex gap-1 rounded-xl bg-grid/60 p-1">
+        {(['photo', 'type'] as const).map((m) => (
+          <button
+            key={m}
+            role="tab"
+            type="button"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={`min-h-11 flex-1 rounded-lg px-3 text-base font-medium transition-colors ${
+              mode === m ? 'bg-sheet text-ink shadow-sm' : 'text-ink-soft hover:text-ink'
+            }`}
+          >
+            {m === 'photo' ? 'Photo of my page' : 'Type it in'}
+          </button>
+        ))}
       </div>
-      <label className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-neutral-300 p-6 text-center text-sm hover:bg-neutral-50">
-        {busy ? 'Reading your page…' : 'Tap to take or choose a photo'}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="sr-only"
-          disabled={busy}
-          onChange={(e) => onFile(e.target.files?.[0])}
-        />
-      </label>
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
 
-      <button
-        type="button"
-        className="self-start text-sm text-blue-700 underline"
-        onClick={() => setTyping((t) => !t)}
-      >
-        {typing ? 'Hide typing' : 'Or type it in instead'}
-      </button>
-
-      {typing && (
-        <div className="flex flex-col gap-3">
-          <label className="text-sm">
+      {mode === 'photo' ? (
+        <section className="flex flex-col gap-3">
+          <label
+            className={`graph grid cursor-pointer place-items-center rounded-page border-2 border-dashed border-pen/50 px-6 py-12 text-center transition-colors hover:border-pen focus-within:border-pen ${busy ? 'opacity-70' : ''}`}
+          >
+            <span className="flex flex-col items-center gap-3">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-pen">
+                <path
+                  d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.4l1-1.6A1 1 0 0 1 9.8 4h4.4a1 1 0 0 1 .9.4l1 1.6h1.4A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+                <circle cx="12" cy="12.5" r="3.2" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+              <span className="text-lg font-semibold">
+                {busy ? 'Reading your page…' : 'Take a photo or choose one'}
+              </span>
+              <span className="max-w-xs text-sm text-ink-soft">
+                Put the question and all your steps in one picture. Keep your name and face out of it.
+              </span>
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => void onFile(e.target.files?.[0])}
+            />
+          </label>
+          {error && <Alert kind="error">{error}</Alert>}
+        </section>
+      ) : (
+        <section className="flex flex-col gap-4">
+          {error && <Alert kind="error">{error}</Alert>}
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             Question
             <input
-              className="mt-1 w-full rounded-lg border border-neutral-300 p-2"
+              className="min-h-12 rounded-xl border border-grid bg-sheet px-3 font-hand text-xl"
               value={question}
               maxLength={500}
               placeholder="Solve 5x - 7 = 2x + 8"
               onChange={(e) => setQuestion(e.target.value)}
             />
           </label>
-          <label className="text-sm">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             Your working, one line per row
             <textarea
-              className="mt-1 h-36 w-full rounded-lg border border-neutral-300 p-2 font-mono text-sm"
+              className="margin-rule min-h-40 rounded-xl border border-grid bg-sheet py-2 pr-3 pl-14 font-hand text-xl leading-[2.1rem]"
               value={working}
               placeholder={'5x - 7 = 2x + 8\n5x - 2x = 8 - 7\n3x = 1'}
               onChange={(e) => setWorking(e.target.value)}
             />
           </label>
-          <button
-            type="button"
+          <Button
             disabled={!working.trim()}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-white disabled:opacity-40"
-            onClick={() => onRead(manualRead(question, working), null)}
+            onClick={() =>
+              onRead(
+                typedRead(
+                  question,
+                  working
+                    .split('\n')
+                    .map((l) => l.trim())
+                    .filter(Boolean),
+                ),
+                null,
+              )
+            }
           >
             Continue
-          </button>
-        </div>
+          </Button>
+        </section>
       )}
-    </section>
+
+      <section aria-labelledby="ex" className="mt-2">
+        <h2 id="ex" className="text-sm font-semibold text-ink-soft">
+          No page handy? Try an example
+        </h2>
+        <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+          {EXAMPLES.map((ex) => (
+            <li key={ex.title}>
+              <button
+                type="button"
+                onClick={() => onRead(typedRead(ex.question, ex.lines), null)}
+                className="h-full w-full rounded-page border border-grid bg-sheet p-4 text-left transition-colors hover:border-pen hover:bg-pen-wash"
+              >
+                <span className="block font-semibold">{ex.title}</span>
+                <span className="block font-hand text-lg text-ink-soft">{ex.question}</span>
+                <span className="mt-1 block text-sm text-ink-soft">{ex.hint}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }

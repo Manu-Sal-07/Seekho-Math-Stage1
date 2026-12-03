@@ -3,42 +3,53 @@ import type { ReadResponse, SessionView } from './api/client'
 import { Chat } from './components/Chat'
 import { Confirm } from './components/Confirm'
 import { Start } from './components/Start'
+import { Logo, Stepper } from './components/ui'
 
 type Step =
   | { name: 'start' }
   | { name: 'confirm'; read: ReadResponse; photo: string | null }
-  | { name: 'chat'; session: SessionView; question: string }
+  | { name: 'chat'; session: SessionView; question: string; lines: string[] }
 
 export default function App() {
   const [step, setStep] = useState<Step>({ name: 'start' })
+  const current = step.name === 'start' ? 0 : step.name === 'confirm' ? 1 : 2
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 sm:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Seekho Maths Tutor</h1>
-        <p className="text-sm text-neutral-600">
-          Show your working. We find the line where it went off track and help you fix it yourself.
-        </p>
+    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-8 sm:px-6">
+      <header className="flex items-center justify-between gap-4 py-4">
+        <button type="button" onClick={() => setStep({ name: 'start' })} aria-label="Start over">
+          <Logo />
+        </button>
+        <Stepper current={current} />
       </header>
 
-      {step.name === 'start' && (
-        <Start onRead={(read, photo) => setStep({ name: 'confirm', read, photo })} />
-      )}
-      {step.name === 'confirm' && (
-        <Confirm
-          read={step.read}
-          photo={step.photo}
-          onBack={() => setStep({ name: 'start' })}
-          onStarted={(session, question) => setStep({ name: 'chat', session, question })}
-        />
-      )}
-      {step.name === 'chat' && (
-        <Chat
-          initial={step.session}
-          question={step.question}
-          onRestart={() => setStep({ name: 'start' })}
-        />
-      )}
-    </main>
+      <main className="flex flex-1 flex-col gap-5">
+        {step.name === 'start' && (
+          <Start onRead={(read, photo) => setStep({ name: 'confirm', read, photo })} />
+        )}
+        {step.name === 'confirm' && (
+          <Confirm
+            read={step.read}
+            photo={step.photo}
+            onBack={() => setStep({ name: 'start' })}
+            onStarted={(session, question, lines) =>
+              setStep({ name: 'chat', session, question, lines })
+            }
+          />
+        )}
+        {step.name === 'chat' && (
+          <Chat
+            initial={step.session}
+            question={step.question}
+            lines={step.lines}
+            onRestart={() => setStep({ name: 'start' })}
+          />
+        )}
+      </main>
+
+      <footer className="pt-8 text-center text-xs text-ink-soft">
+        Use your own notebook or made-up working. Photos and voice go to AI services.
+      </footer>
+    </div>
   )
 }

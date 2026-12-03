@@ -1,13 +1,92 @@
 @import 'tailwindcss';
 
-:root {
-  font-family: system-ui, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
-  color-scheme: light;
+/* Design tokens: the maths notebook. Paper and graph lines, ballpoint-blue ink for the student,
+   a teacher's red pen for the line that went wrong, a green tick when it is fixed, a yellow
+   highlighter for "check this". */
+@theme {
+  --font-sans: 'Hind', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-hand: 'Kalam', 'Noto Sans Devanagari', cursive;
+
+  --color-paper: #eef2ee;
+  --color-sheet: #fcfefc;
+  --color-grid: #d3e0d8;
+  --color-ink: #15202b;
+  --color-ink-soft: #465564;
+  --color-pen: #2540c8;
+  --color-pen-dark: #1a2f9c;
+  --color-pen-wash: #e7ebfc;
+  --color-mark: #cf3329;
+  --color-mark-wash: #fdecea;
+  --color-tick: #17784f;
+  --color-tick-wash: #e2f3ea;
+  --color-hi: #f7d64a;
+  --color-hi-wash: #fff6cf;
+
+  --radius-page: 14px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: #f7f5ef;
-  color: #1f2328;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+/* One visible focus style everywhere. */
+:focus-visible {
+  outline: 3px solid var(--color-pen);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Squared-notebook page. */
+.graph {
+  background-color: var(--color-sheet);
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+
+/* Ruled rows of working with a red margin, like the student's own page. */
+.margin-rule {
+  background-image: linear-gradient(
+    90deg,
+    transparent 47px,
+    color-mix(in srgb, var(--color-mark) 55%, transparent) 47px,
+    color-mix(in srgb, var(--color-mark) 55%, transparent) 49px,
+    transparent 49px
+  );
+}
+
+/* The one piece of motion: the teacher's pen circles the broken line, once. */
+@keyframes pen-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.pen-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: pen-draw 0.7s ease-out 0.25s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pen-draw {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
 }

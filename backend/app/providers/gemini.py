@@ -4,7 +4,9 @@ from pydantic import BaseModel, ValidationError
 
 from app.providers.base import ProviderError
 
-TRANSIENT_CODES = {408, 429, 500, 502, 503, 504}
+# 429 is deliberately absent: it is mostly an exhausted quota, which a 1 s retry never fixes,
+# so fail over to the next model at once.
+TRANSIENT_CODES = {408, 500, 502, 503, 504}
 
 
 class GeminiProvider:

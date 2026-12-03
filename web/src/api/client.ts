@@ -4,12 +4,76 @@ export type Health = {
   models: Record<string, string>
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(path, { credentials: 'include' })
-  if (!res.ok) throw new Error(`${path} failed: ${res.status}`)
+export type ReadLine = {
+  line_no: number
+  latex: string
+  plain_expr: string
+  bbox: number[] // [ymin, xmin, ymax, xmax], 0-1000
+  confidence: number
+  is_crossed_out: boolean
+  script: string
+  status: 'agreed' | 'disputed' | 'single_reader'
+  needs_confirmation: boolean
+  alt_plain_expr: string | null
+}
+
+export type ReadResponse = {
+  question_text: string
+  lines: ReadLine[]
+  warnings: string[]
+  readers: { primary: string; secondary: string | null; notes: string[] }
+}
+
+export type Message = { role: 'student' | 'tutor'; text: string; level: number | null }
+
+export type SessionView = {
+  id: string
+  status: 'tutoring' | 'resolved' | 'needs_teacher'
+  break_line: number | null
+  level: number | null
+  messages: Message[]
+  twin_problem: string | null
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function handle<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`
+    try {
+      const body = await res.json()
+      if (typeof body.detail === 'string') detail = body.detail
+    } catch {
+      /* keep the generic message */
+    }
+    throw new ApiError(detail, res.status)
+  }
   return res.json() as Promise<T>
 }
 
+const json = (body: unknown, headers: Record<string, string> = {}): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...headers },
+  body: JSON.stringify(body),
+})
+
 export const api = {
-  health: () => getJson<Health>('/api/health'),
+  health: () => fetch('/api/health').then((r) => handle<Health>(r)),
+  read: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return fetch('/api/read', { method: 'POST', body: form }).then((r) => handle<ReadResponse>(r))
+  },
+  startSession: (question: string | null, lines: string[]) =>
+    fetch('/api/session', json({ question, lines })).then((r) => handle<SessionView>(r)),
+  reply: (id: string, text: string, key: string) =>
+    fetch(`/api/session/${id}/reply`, json({ text }, { 'Idempotency-Key': key })).then((r) =>
+      handle<SessionView>(r),
+    ),
 }

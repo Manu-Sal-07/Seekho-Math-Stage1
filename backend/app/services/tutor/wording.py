@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 
 from pydantic import BaseModel, Field
 
@@ -17,6 +19,12 @@ from app.services.reconcile import normalize_expr
 from app.services.tutor.policy import Move
 
 log = logging.getLogger(__name__)
+
+
+# A student is waiting: if the models are slow or down, send the template rather than make
+# them watch a spinner. The pool thread may finish later; its result is simply dropped.
+TUTOR_BUDGET_S = 6.0
+_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tutor-words")
 
 
 class TutorText(BaseModel):
@@ -136,11 +144,17 @@ def render(
     if router is None or move.action in ("resolve", "handover") or not router.candidates("tutor"):
         return base, "template"
     prompt = f"<draft>{base}</draft>\n<student>{student_text[:300]}</student>"
+    future = _POOL.submit(
+        router.generate_json,
+        "tutor",
+        prompt=prompt,
+        schema=TutorText,
+        system=SYSTEM,
+        timeout_key="tutor",
+    )
     try:
-        out, cand = router.generate_json(
-            "tutor", prompt=prompt, schema=TutorText, system=SYSTEM, timeout_key="tutor"
-        )
-    except AllProvidersFailed:
+        out, cand = future.result(timeout=TUTOR_BUDGET_S)
+    except (AllProvidersFailed, FutureTimeout):
         return base, "template"
     if leaks(out.message, secrets, allow_step=move.reveals_step, step=correct_step):
         log.warning("tutor message rejected by leak guard; using template")

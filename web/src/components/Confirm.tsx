@@ -1,64 +1,89 @@
-import { useState } from 'react'
-import { api, type ReadLine, type ReadResponse, type SessionView } from '../api/client'
-import { Alert, Button } from './ui'
+import { useState } from "react";
+import {
+  api,
+  type ReadLine,
+  type ReadResponse,
+  type SessionView,
+} from "../api/client";
+import { Alert, Button } from "./ui";
 
 type Props = {
-  read: ReadResponse
-  photo: string | null
-  onBack: () => void
-  onStarted: (s: SessionView, question: string, lines: string[]) => void
-}
+  read: ReadResponse;
+  photo: string | null;
+  onBack: () => void;
+  onStarted: (
+    s: SessionView,
+    question: string,
+    lines: string[],
+    boxes: (number[] | null)[],
+  ) => void;
+};
 
-type Row = ReadLine & { text: string; include: boolean }
+type Row = ReadLine & { text: string; include: boolean };
 
 const blank = (n: number): Row => ({
   line_no: n,
-  latex: '',
-  plain_expr: '',
+  latex: "",
+  plain_expr: "",
   bbox: [],
   confidence: 1,
   is_crossed_out: false,
-  script: 'latin',
-  status: 'agreed',
+  script: "latin",
+  status: "agreed",
   needs_confirmation: false,
   alt_plain_expr: null,
-  text: '',
+  text: "",
   include: true,
-})
+});
 
 export function Confirm({ read, photo, onBack, onStarted }: Props) {
-  const [question, setQuestion] = useState(read.question_text)
+  const [question, setQuestion] = useState(read.question_text);
   const [rows, setRows] = useState<Row[]>(
-    read.lines.map((l) => ({ ...l, text: l.plain_expr, include: !l.is_crossed_out })),
-  )
-  const [active, setActive] = useState<number | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+    read.lines.map((l) => ({
+      ...l,
+      text: l.plain_expr,
+      include: !l.is_crossed_out,
+    })),
+  );
+  const [active, setActive] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const update = (i: number, patch: Partial<Row>) =>
-    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)))
-  const included = rows.filter((r) => r.include && r.text.trim())
-  const toCheck = rows.filter((r) => r.include && r.needs_confirmation).length
+    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const included = rows.filter((r) => r.include && r.text.trim());
+  const toCheck = rows.filter((r) => r.include && r.needs_confirmation).length;
 
   async function go() {
-    setBusy(true)
-    setError(null)
-    const lines = included.map((r) => r.text.trim())
+    setBusy(true);
+    setError(null);
+    const lines = included.map((r) => r.text.trim());
     try {
-      onStarted(await api.startSession(question.trim() || null, lines), question, lines)
+      const boxes = included.map((r) => (r.bbox.length === 4 ? r.bbox : null));
+      onStarted(
+        await api.startSession(question.trim() || null, lines),
+        question,
+        lines,
+        boxes,
+      );
     } catch (e) {
-      setError((e as Error).message)
+      setError((e as Error).message);
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 
   return (
     <>
       <section className="pt-2">
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight">Is this what you wrote?</h1>
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight">
+          Is this what you wrote?
+        </h1>
         <p className="mt-2 max-w-prose text-ink-soft">
-          Match each line to your notebook. <strong className="font-semibold text-ink">Keep your mistakes in.</strong>{' '}
+          Match each line to your notebook.{" "}
+          <strong className="font-semibold text-ink">
+            Keep your mistakes in.
+          </strong>{" "}
           I need them to find where it went wrong.
         </p>
       </section>
@@ -70,8 +95,9 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
       ))}
       {toCheck > 0 && (
         <Alert kind="warn">
-          {toCheck === 1 ? '1 line is' : `${toCheck} lines are`} marked yellow because I wasn’t sure. Please check
-          {toCheck === 1 ? ' it' : ' them'}.
+          {toCheck === 1 ? "1 line is" : `${toCheck} lines are`} marked yellow
+          because I wasn’t sure. Please check
+          {toCheck === 1 ? " it" : " them"}.
         </Alert>
       )}
 
@@ -86,10 +112,10 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
                   aria-hidden="true"
                   className={`pointer-events-none absolute rounded-sm border-2 transition-colors ${
                     active === i
-                      ? 'border-hi bg-hi/40'
+                      ? "border-hi bg-hi/40"
                       : r.needs_confirmation
-                        ? 'border-hi'
-                        : 'border-pen/40'
+                        ? "border-hi"
+                        : "border-pen/40"
                   }`}
                   style={{
                     top: `${r.bbox[0] / 10}%`,
@@ -117,14 +143,19 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
         />
       </label>
 
-      <ol className="margin-rule overflow-hidden rounded-page border border-grid bg-sheet" aria-label="Lines I read">
+      <ol
+        className="margin-rule overflow-hidden rounded-page border border-grid bg-sheet"
+        aria-label="Lines I read"
+      >
         {rows.map((r, i) => (
           <li
             key={i}
-            className={`border-b border-grid last:border-b-0 ${r.needs_confirmation && r.include ? 'bg-hi-wash' : ''} ${r.include ? '' : 'opacity-50'}`}
+            className={`border-b border-grid last:border-b-0 ${r.needs_confirmation && r.include ? "bg-hi-wash" : ""} ${r.include ? "" : "opacity-50"}`}
           >
             <div className="grid grid-cols-[48px_1fr_auto] items-center">
-              <span className="text-center text-xs font-medium text-ink-soft">{i + 1}</span>
+              <span className="text-center text-xs font-medium text-ink-soft">
+                {i + 1}
+              </span>
               <input
                 aria-label={`Line ${i + 1}`}
                 className="min-h-12 min-w-0 bg-transparent py-2 pr-2 pl-3 font-hand text-xl"
@@ -137,22 +168,30 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
               <button
                 type="button"
                 className="min-h-12 px-3 text-sm font-medium text-ink-soft hover:text-ink"
-                aria-label={r.include ? `Skip line ${i + 1}` : `Use line ${i + 1}`}
+                aria-label={
+                  r.include ? `Skip line ${i + 1}` : `Use line ${i + 1}`
+                }
                 onClick={() => update(i, { include: !r.include })}
               >
-                {r.include ? 'Skip' : 'Use'}
+                {r.include ? "Skip" : "Use"}
               </button>
             </div>
-            {(r.is_crossed_out || (r.needs_confirmation && r.include) || r.alt_plain_expr) && (
+            {(r.is_crossed_out ||
+              (r.needs_confirmation && r.include) ||
+              r.alt_plain_expr) && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 pl-15 text-sm">
-                {r.is_crossed_out && <span className="text-ink-soft">Looks crossed out, so skipped.</span>}
+                {r.is_crossed_out && (
+                  <span className="text-ink-soft">
+                    Looks crossed out, so skipped.
+                  </span>
+                )}
                 {r.needs_confirmation && r.include && (
                   <span className="font-medium">
-                    {r.status === 'disputed'
-                      ? 'Two readers disagreed. Check this line.'
-                      : r.status === 'single_reader'
-                        ? 'Only one reader saw this. Check it.'
-                        : 'Hard to read. Check it.'}
+                    {r.status === "disputed"
+                      ? "Two readers disagreed. Check this line."
+                      : r.status === "single_reader"
+                        ? "Only one reader saw this. Check it."
+                        : "Hard to read. Check it."}
                   </span>
                 )}
                 {r.alt_plain_expr && r.alt_plain_expr !== r.text && (
@@ -161,7 +200,11 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
                     className="font-medium text-pen underline underline-offset-2"
                     onClick={() => update(i, { text: r.alt_plain_expr! })}
                   >
-                    Use <span className="font-hand text-base">{r.alt_plain_expr}</span> instead
+                    Use{" "}
+                    <span className="font-hand text-base">
+                      {r.alt_plain_expr}
+                    </span>{" "}
+                    instead
                   </button>
                 )}
               </div>
@@ -183,10 +226,14 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
         <Button variant="quiet" onClick={onBack}>
           Back
         </Button>
-        <Button className="flex-1" disabled={busy || included.length === 0} onClick={() => void go()}>
-          {busy ? 'Checking each step…' : 'Check my working'}
+        <Button
+          className="flex-1"
+          disabled={busy || included.length === 0}
+          onClick={() => void go()}
+        >
+          {busy ? "Checking each step…" : "Check my working"}
         </Button>
       </div>
     </>
-  )
+  );
 }

@@ -1,11 +1,11 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /* Design tokens: the maths notebook. Paper and graph lines, ballpoint-blue ink for the student,
    a teacher's red pen for the line that went wrong, a green tick when it is fixed, a yellow
    highlighter for "check this". */
 @theme {
-  --font-sans: 'Hind', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --font-hand: 'Kalam', 'Noto Sans Devanagari', cursive;
+  --font-sans: "Hind", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-hand: "Kalam", "Noto Sans Devanagari", cursive;
 
   --color-paper: #eef2ee;
   --color-sheet: #fcfefc;

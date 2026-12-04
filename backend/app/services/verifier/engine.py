@@ -31,6 +31,7 @@ class _Ctx:
     pool: list[sp.Expr] = field(default_factory=list)
     known: dict[sp.Symbol, sp.Expr] = field(default_factory=dict)
     gap: bool = False
+    question: Parsed | None = None
 
 
 def _add_to_pool(ctx: _Ctx, p: Parsed) -> None:
@@ -49,6 +50,7 @@ class _Outcome:
     kind: str = ""
     summary: str = ""
     internal: dict = field(default_factory=dict)
+    keep_ref: bool = False  # fine, but the next line is still compared with the line before it
 
 
 def _is_zero(expr: sp.Expr) -> bool | None:
@@ -109,6 +111,44 @@ def _substitution_check(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome | None:
         kind="substitution_wrong",
         summary=f"Putting the numbers into the formula in line {n} does not give what is written.",
     )
+
+
+_A, _B, _C = (sp.Symbol(s, real=True) for s in "abc")
+
+
+def _quadratic_setup(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome | None:
+    """Quadratic-formula working: 'a = 2, b = -7, c = 3' and 'x = (-b ± sqrt(b^2-4ac))/(2a)'.
+
+    Both only ever confirm (never accuse): a mismatch stays 'unverifiable'. They do not become the
+    reference line, so the next line is still compared with the question."""
+    q = ctx.question
+    if q is None or q.kind != "eq" or ctx.ref is not q:
+        return None
+    xs = [s for s in q.symbols() if s.name not in "abc"]
+    if len(xs) != 1:
+        return None
+    try:
+        coeffs = sp.Poly(q.eqs[0].d, xs[0]).all_coeffs()
+    except sp.PolynomialError:
+        return None
+    if len(coeffs) != 3:
+        return None
+    if cur.kind == "and" and all(e.lhs in (_A, _B, _C) and e.rhs.is_number for e in cur.eqs):
+        given = {e.lhs: e.rhs for e in cur.eqs}
+        if len(given) == 3 and [given[_A], given[_B], given[_C]] == list(coeffs):
+            return _Outcome("ok", keep_ref=True)
+        return None
+    if cur.kind == "or" and len(cur.eqs) == 2 and cur.eqs[0].lhs == cur.eqs[1].lhs:
+        if cur.eqs[0].lhs != xs[0] or not cur.eqs[0].rhs.free_symbols <= {_A, _B, _C}:
+            return None
+        root = sp.sqrt(_B**2 - 4 * _A * _C)
+        want = [(-_B + root) / (2 * _A), (-_B - root) / (2 * _A)]
+        got = [e.rhs for e in cur.eqs]
+        direct = _is_zero(got[0] - want[0]) and _is_zero(got[1] - want[1])
+        swapped = _is_zero(got[0] - want[1]) and _is_zero(got[1] - want[0])
+        if direct or swapped:
+            return _Outcome("ok", keep_ref=True)
+    return None
 
 
 def _check_equations(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
@@ -189,7 +229,7 @@ def _break(kind: str, n: int, prev_no: int, internal: dict) -> _Outcome:
 
 
 def _check_line(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
-    for check in (_formula_check, _substitution_check):
+    for check in (_formula_check, _substitution_check, _quadratic_setup):
         out = check(cur, ctx, n)
         if out is not None:
             return out
@@ -207,7 +247,7 @@ def _check_line(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
 
 def verify(question: str | None, lines: list[str]) -> VerifyResult:
     qp = parse_question(question) if question else None
-    ctx = _Ctx(ref=qp, ref_no=0)
+    ctx = _Ctx(ref=qp, ref_no=0, question=qp)
     if qp is not None:
         _add_to_pool(ctx, qp)
 
@@ -237,7 +277,7 @@ def verify(question: str | None, lines: list[str]) -> VerifyResult:
             verdicts.append(LineVerdict(line_no=n, status="break"))
             break
         verdicts.append(LineVerdict(line_no=n, status=out.status, note=out.note))
-        if out.status in ("ok", "start"):
+        if out.status in ("ok", "start") and not out.keep_ref:
             ctx.ref, ctx.ref_no, ctx.gap = cur, n, False
             _add_to_pool(ctx, cur)
 

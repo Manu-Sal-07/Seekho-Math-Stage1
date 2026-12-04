@@ -1,69 +1,107 @@
-import { canSpeak, speak } from "../voice";
+import { useState, type ReactNode } from "react";
+import { Logo } from "./ui";
 
 type Box = number[] | null; // [ymin, xmin, ymax, xmax], 0-1000, null when the reader gave none
 
 type Props = {
   photo: string;
   boxes: Box[]; // one per line the student confirmed, in order
-  breakLine: number | null; // 1-based
+  breakLine: number | null; // 1-based; null when nothing is wrong
   fixed: boolean;
-  hint: string | null; // the tutor's latest words, pinned beside the line
-  lang: string;
-  onWrongLine: () => void;
+  badge?: ReactNode; // e.g. the help meter, shown in the top bar
+  onTyped: () => void;
+  onRestart: () => void;
+  children: ReactNode; // the conversation and the reply box, shown in the glass panel
 };
 
 const ok = (b: Box): b is number[] =>
   !!b && b.length === 4 && b[2] > b[0] && b[3] > b[1];
 
 /**
- * The student's own photo is the stage. Earlier lines get a green tick, the first broken line
- * is circled in red pen and the tutor's hint is pinned just under it.
- * Boxes from the reader can be half a row off, so the highlight is a generous band, not a tight frame.
+ * Full-screen tutoring on the student's own photo. Earlier lines get a green tick, the first broken
+ * line is circled in red pen, and the whole conversation lives in one frosted-glass panel pinned
+ * under that line, so the student answers right where the mistake is.
+ * Reader boxes can be half a row off, so the circle is a generous band, not a tight frame.
  */
 export function PhotoStage({
   photo,
   boxes,
   breakLine,
   fixed,
-  hint,
-  lang,
-  onWrongLine,
+  badge,
+  onTyped,
+  onRestart,
+  children,
 }: Props) {
+  const [open, setOpen] = useState(true);
   const target = breakLine ? boxes[breakLine - 1] : null;
   const lastGood = breakLine ? breakLine - 1 : boxes.length;
-  // Pin the bubble below the line, or above it when the line is near the bottom of the page.
-  const below = !ok(target) || target[2] < 700;
+  // Under the line, or above it when the line is low on the page; pinned to the bottom if nothing is wrong.
+  const anchored = ok(target);
+  const below = !anchored || target[2] < 640;
+  const tone = fixed || !breakLine ? "tick" : "mark";
+  const place = anchored
+    ? below
+      ? { top: `${target[2] / 10 + 1.8}%` }
+      : { bottom: `${100 - target[0] / 10 + 1.8}%` }
+    : { bottom: "1.5%" };
 
   return (
-    <figure className="relative rounded-page border border-grid bg-sheet shadow-sm">
-      <img
-        src={photo}
-        alt="Your notebook page, marked up"
-        className="block w-full rounded-page"
-      />
+    <div
+      className="fixed inset-0 z-30 overflow-y-auto bg-[#0e1316]"
+      data-testid="photo-stage"
+    >
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-white/15 bg-black/40 px-4 py-2.5 text-white backdrop-blur-md">
+        <div className="[&_*]:!text-white">
+          <Logo />
+        </div>
+        <div className="flex items-center gap-3 text-sm">
+          {badge}
+          <button
+            type="button"
+            className="rounded-lg px-2 py-1.5 font-medium hover:bg-white/15"
+            onClick={onTyped}
+          >
+            Typed lines
+          </button>
+          <button
+            type="button"
+            className="rounded-lg bg-white/90 px-3 py-1.5 font-semibold text-ink hover:bg-white"
+            onClick={onRestart}
+          >
+            New question
+          </button>
+        </div>
+      </header>
 
-      {boxes.slice(0, lastGood).map(
-        (b, i) =>
-          ok(b) && (
-            <span
-              key={i}
-              aria-hidden="true"
-              className="pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-tick text-[11px] font-bold text-white shadow"
-              style={{
-                top: `${(b[0] + b[2]) / 20}%`,
-                left: `${Math.max(b[1] / 10 - 2.5, 2)}%`,
-              }}
-            >
-              ✓
-            </span>
-          ),
-      )}
+      <div className="relative mx-auto w-full max-w-3xl">
+        <img
+          src={photo}
+          alt="Your notebook page, marked up"
+          className="block w-full"
+        />
 
-      {ok(target) && (
-        <>
+        {boxes.slice(0, lastGood).map(
+          (b, i) =>
+            ok(b) && (
+              <span
+                key={i}
+                aria-hidden="true"
+                className="pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-tick text-[11px] font-bold text-white shadow"
+                style={{
+                  top: `${(b[0] + b[2]) / 20}%`,
+                  left: `${Math.max(b[1] / 10 - 2.5, 2)}%`,
+                }}
+              >
+                ✓
+              </span>
+            ),
+        )}
+
+        {anchored && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute rounded-md ${fixed ? "bg-tick/15" : "bg-mark/12"}`}
+            className={`pointer-events-none absolute rounded-md ${tone === "tick" ? "bg-tick/15" : "bg-mark/15"}`}
             style={{
               top: `${Math.max(target[0] / 10 - 0.6, 0)}%`,
               left: `${Math.max(target[1] / 10 - 1.5, 0)}%`,
@@ -72,7 +110,7 @@ export function PhotoStage({
             }}
           >
             <svg
-              className="absolute -inset-x-2 -inset-y-1.5 size-[calc(100%+1rem)]"
+              className="absolute -inset-x-2 -inset-y-1.5"
               style={{
                 width: "calc(100% + 1rem)",
                 height: "calc(100% + 0.75rem)",
@@ -84,7 +122,9 @@ export function PhotoStage({
               <path
                 d="M5 22 C 4 6, 40 3, 70 5 S 99 10, 97 25 S 70 38, 38 36 S 3 35, 5 22 Z"
                 fill="none"
-                stroke={fixed ? "var(--color-tick)" : "var(--color-mark)"}
+                stroke={
+                  tone === "tick" ? "var(--color-tick)" : "var(--color-mark)"
+                }
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
@@ -93,62 +133,59 @@ export function PhotoStage({
               />
             </svg>
           </div>
+        )}
 
-          {(hint || fixed) && (
+        <section
+          aria-label="Tutor"
+          className={`right-[3%] left-[3%] z-10 mx-auto max-w-xl ${anchored ? "absolute" : "relative mt-3 px-3"}`}
+          style={place}
+        >
+          {open ? (
             <div
-              role="status"
-              className="absolute right-[3%] left-[3%] z-10 max-w-md"
-              style={
-                below
-                  ? { top: `${target[2] / 10 + 1.5}%` }
-                  : { bottom: `${100 - target[0] / 10 + 1.5}%` }
-              }
+              className={`relative rounded-3xl border bg-white/55 shadow-2xl backdrop-blur-[5px] backdrop-saturate-150 ${
+                tone === "tick" ? "border-tick/60" : "border-mark/50"
+              }`}
             >
-              <div
-                className={`relative rounded-2xl border bg-sheet px-4 py-3 text-[15px] leading-snug shadow-lg ${
-                  fixed ? "border-tick" : "border-mark"
-                }`}
+              <button
+                type="button"
+                aria-label="Hide the tutor to see your page"
+                className="absolute top-2 right-2 grid size-8 place-items-center rounded-full text-ink-soft hover:bg-white/70"
+                onClick={() => setOpen(false)}
               >
-                <span
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
                   aria-hidden="true"
-                  className={`absolute size-3 rotate-45 border bg-sheet ${
-                    below
-                      ? "-top-1.5 border-r-0 border-b-0"
-                      : "-bottom-1.5 border-t-0 border-l-0"
-                  } ${fixed ? "border-tick" : "border-mark"}`}
-                  style={{
-                    left: `${Math.min(Math.max((target[1] + target[3]) / 20, 6), 90)}%`,
-                  }}
-                />
-                <p className={fixed ? "font-semibold text-tick" : ""}>
-                  {fixed ? "Fixed. Nicely done." : hint}
-                </p>
-                <div className="mt-1.5 flex items-center gap-3 text-sm">
-                  {!fixed && hint && canSpeak() && (
-                    <button
-                      type="button"
-                      className="font-medium text-pen"
-                      onClick={() => void speak(hint, lang)}
-                    >
-                      Read aloud
-                    </button>
-                  )}
-                  {!fixed && (
-                    <button
-                      type="button"
-                      className="text-ink-soft underline underline-offset-2"
-                      onClick={onWrongLine}
-                    >
-                      Not this line?
-                    </button>
-                  )}
-                </div>
-              </div>
+                >
+                  <path
+                    d="M6 9l6 6 6-6"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+              <div className="flex flex-col gap-2.5 p-3 pr-11">{children}</div>
             </div>
+          ) : (
+            <button
+              type="button"
+              className="ml-auto flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur-md"
+              onClick={() => setOpen(true)}
+            >
+              <span
+                className={`size-2.5 rounded-full ${tone === "tick" ? "bg-tick" : "bg-mark"}`}
+                aria-hidden="true"
+              />
+              Show tutor
+            </button>
           )}
-        </>
-      )}
-    </figure>
+        </section>
+      </div>
+      <div className="h-28" aria-hidden="true" />
+    </div>
   );
 }
 

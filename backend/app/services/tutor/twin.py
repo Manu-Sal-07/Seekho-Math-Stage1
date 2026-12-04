@@ -6,6 +6,7 @@ No model is involved, so a twin can never be unsolvable or leak the original ans
 from __future__ import annotations
 
 import random
+import re
 
 import sympy as sp
 
@@ -85,5 +86,60 @@ def make_twin(misconception_id: str | None, original: str | None, seed: int) -> 
             sols = algebra.solution_set(parsed)
             if not sols or not all(isinstance(s, sp.Rational) for s in sols):
                 continue  # only keep problems with clean rational answers
+        return text
+    return None
+
+
+def _poly_text(coeffs: list[int]) -> str:
+    """[2, -7, 3] -> '2x^2 - 7x + 3'"""
+    out, deg = "", len(coeffs) - 1
+    for i, c in enumerate(coeffs):
+        if c == 0:
+            continue
+        power = deg - i
+        body = ("x" if power == 1 else f"x^{power}" if power > 1 else "")
+        mag = "" if abs(c) == 1 and body else str(abs(c))
+        sign = "-" if c < 0 else "+"
+        out += (f"{'-' if c < 0 else ''}{mag}{body}" if not out else f" {sign} {mag}{body}")
+    return out
+
+
+def make_practice(original: str | None, seed: int) -> str | None:
+    """A fresh problem of the same shape as the question, for a student whose working was right.
+
+    Same degree and the same 'by ...' method wording; clean rational answers; never the original."""
+    parsed = parse_question(original or "")
+    if parsed is None or parsed.kind != "eq":
+        return None
+    syms = list(parsed.symbols())
+    if len(syms) != 1:
+        return None
+    try:
+        degree = sp.Poly(parsed.eqs[0].d, syms[0]).degree()
+    except sp.PolynomialError:
+        return None
+    rng = random.Random(seed)  # noqa: S311 - not security related
+    method = re.search(r"\bby\b[^.?]*", original or "", flags=re.IGNORECASE)
+    tail = f" {method.group(0).strip()}" if method else ""
+    for _ in range(30):
+        if degree == 1:
+            x = rng.randint(2, 9)
+            a, c = rng.randint(3, 7), rng.randint(1, 2)
+            b = rng.randint(1, 9)
+            d = (a - c) * x + b
+            text = f"Solve {_poly_text([a, b])} = {_poly_text([c, d])}"
+        elif degree == 2:
+            # (x - r)(lead*x - m): clean rational roots r and m/lead, coefficients without a common factor
+            lead, r, m = rng.choice([1, 2, 3]), rng.randint(1, 4), rng.randint(1, 6)
+            if lead == 1 and m == r:
+                continue
+            if lead > 1 and m % lead == 0:
+                continue
+            text = f"Solve {_poly_text([lead, -(m + lead * r), m * r])} = 0"
+        else:
+            return None
+        text += tail
+        if original and text.strip().lower() == original.strip().lower():
+            continue
         return text
     return None

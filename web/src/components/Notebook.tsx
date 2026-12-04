@@ -1,37 +1,41 @@
-import { Fragment } from 'react'
+import { Fragment } from "react";
 
 type Props = {
-  lines: string[]
-  breakLine: number | null // 1-based
-  fixedText?: string | null // the student's corrected line, once they have fixed it
-}
+  lines: string[];
+  breakLine: number | null; // 1-based
+  fixedText?: string | null; // the student's corrected line, once they have fixed it
+};
 
 function Row({
   no,
   children,
-  tone = 'plain',
+  tone = "plain",
   caption,
   circled = false,
 }: {
-  no: number | string
-  children: React.ReactNode
-  tone?: 'plain' | 'break' | 'fixed' | 'old' | 'later'
-  caption?: string
-  circled?: boolean
+  no: number | string;
+  children: React.ReactNode;
+  tone?: "plain" | "break" | "fixed" | "old" | "later";
+  caption?: string;
+  circled?: boolean;
 }) {
   const bg =
-    tone === 'break' ? 'bg-mark-wash' : tone === 'fixed' ? 'bg-tick-wash' : 'bg-transparent'
-  const fade = tone === 'later' || tone === 'old' ? 'opacity-55' : ''
+    tone === "break"
+      ? "bg-mark-wash"
+      : tone === "fixed"
+        ? "bg-tick-wash"
+        : "bg-transparent";
+  const fade = tone === "later" || tone === "old" ? "opacity-55" : "";
   return (
     <li className={`relative border-b border-grid ${bg} ${fade}`}>
       <div className="relative grid grid-cols-[48px_1fr] items-center">
         <span
-          className={`select-none text-center text-xs font-medium ${tone === 'fixed' ? 'text-tick' : tone === 'break' ? 'text-mark' : 'text-ink-soft'}`}
+          className={`select-none text-center text-xs font-medium ${tone === "fixed" ? "text-tick" : tone === "break" ? "text-mark" : "text-ink-soft"}`}
         >
-          {tone === 'fixed' ? '✓' : no}
+          {tone === "fixed" ? "✓" : no}
         </span>
         <span
-          className={`min-h-12 py-2 pr-3 pl-3 font-hand text-xl leading-snug break-words ${tone === 'old' ? 'line-through decoration-mark/60' : ''}`}
+          className={`min-h-12 py-2 pr-3 pl-3 font-hand text-xl leading-snug break-words ${tone === "old" ? "line-through decoration-mark/60" : ""}`}
         >
           {children}
         </span>
@@ -56,23 +60,25 @@ function Row({
         )}
       </div>
       {caption && (
-        <p className={`pb-2 pl-15 text-sm ${tone === 'break' ? 'text-mark' : 'text-tick'} font-medium`}>
+        <p
+          className={`pb-2 pl-15 text-sm ${tone === "break" ? "text-mark" : "text-tick"} font-medium`}
+        >
           {caption}
         </p>
       )}
     </li>
-  )
+  );
 }
 
 export function Notebook({ lines, breakLine, fixedText }: Props) {
-  const fixed = !!fixedText
+  const fixed = !!fixedText;
   return (
     <ol
       aria-label="Your working"
       className="margin-rule overflow-hidden rounded-page border border-grid bg-sheet"
     >
       {lines.map((text, i) => {
-        const n = i + 1
+        const n = i + 1;
         if (breakLine && n === breakLine) {
           return fixed ? (
             <Fragment key={n}>
@@ -84,18 +90,24 @@ export function Notebook({ lines, breakLine, fixedText }: Props) {
               </Row>
             </Fragment>
           ) : (
-            <Row key={n} no={n} tone="break" circled caption="This is where your working changes.">
+            <Row
+              key={n}
+              no={n}
+              tone="break"
+              circled
+              caption="This is where your working changes."
+            >
               {text}
             </Row>
-          )
+          );
         }
-        const later = !!breakLine && !fixed && n > breakLine
+        const later = !!breakLine && !fixed && n > breakLine;
         return (
-          <Row key={n} no={n} tone={later ? 'later' : 'plain'}>
+          <Row key={n} no={n} tone={later ? "later" : "plain"}>
             {text}
           </Row>
-        )
+        );
       })}
     </ol>
-  )
+  );
 }

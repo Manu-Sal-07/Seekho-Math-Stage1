@@ -13,7 +13,7 @@ from app.providers.router import ModelRouter
 from app.services.tutor import wording
 from app.services.tutor.lang import detect_lang, twin_intro
 from app.services.tutor.policy import TutorState, classify_reply, next_move, opening_move
-from app.services.tutor.twin import make_twin
+from app.services.tutor.twin import make_practice, make_twin
 from app.services.verifier.algebra import misconceptions
 
 
@@ -75,12 +75,15 @@ def start_session(
         db.flush()
         db.refresh(s)
         msg = {
-            "all_steps_check_out": "I checked every step and each one follows from the one before.",
+            "all_steps_check_out": "Everything is correct. I checked every step and each one follows "
+            "from the one before. No mistakes. Well done!",
             "partly_checked": "I found no mistake in the lines I could check, but I could not "
             "check all of them. Ask your teacher to look at the rest.",
         }.get(
             result["overall"], "I could not check this working, so I can't say where it goes wrong."
         )
+        if result["overall"] in ("all_steps_check_out", "partly_checked"):
+            s.twin_problem = make_practice(question, _twin_seed(s.id, 0))
         _add_turn(db, s, "tutor", msg, source="template")
         db.commit()
         return s, result

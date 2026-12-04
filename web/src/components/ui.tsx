@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode } from "react";
 
 export function Logo() {
   return (
@@ -16,10 +16,10 @@ export function Logo() {
       </svg>
       <span className="text-lg font-semibold tracking-tight">Seekho Maths</span>
     </span>
-  )
+  );
 }
 
-const STEPS = ['Your page', 'Check lines', 'Fix it']
+const STEPS = ["Your page", "Check lines", "Fix it"];
 
 export function Stepper({ current }: { current: 0 | 1 | 2 }) {
   return (
@@ -27,53 +27,55 @@ export function Stepper({ current }: { current: 0 | 1 | 2 }) {
       {STEPS.map((s, i) => (
         <li
           key={s}
-          aria-current={i === current ? 'step' : undefined}
-          className={`flex items-center gap-2 ${i === current ? 'font-semibold text-ink' : i < current ? 'text-tick' : 'text-ink-soft'}`}
+          aria-current={i === current ? "step" : undefined}
+          className={`flex items-center gap-2 ${i === current ? "font-semibold text-ink" : i < current ? "text-tick" : "text-ink-soft"}`}
         >
           <span
             className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${
               i < current
-                ? 'bg-tick text-white'
+                ? "bg-tick text-white"
                 : i === current
-                  ? 'bg-pen text-white'
-                  : 'border border-grid bg-sheet'
+                  ? "bg-pen text-white"
+                  : "border border-grid bg-sheet"
             }`}
           >
-            {i < current ? '✓' : i + 1}
+            {i < current ? "✓" : i + 1}
           </span>
           <span className="hidden sm:inline">{s}</span>
-          {i < STEPS.length - 1 && <span aria-hidden="true" className="h-px w-5 bg-grid sm:w-8" />}
+          {i < STEPS.length - 1 && (
+            <span aria-hidden="true" className="h-px w-5 bg-grid sm:w-8" />
+          )}
         </li>
       ))}
     </ol>
-  )
+  );
 }
 
 type BtnProps = {
-  children: ReactNode
-  onClick?: () => void
-  type?: 'button' | 'submit'
-  disabled?: boolean
-  variant?: 'primary' | 'quiet'
-  className?: string
-  ariaLabel?: string
-}
+  children: ReactNode;
+  onClick?: () => void;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  variant?: "primary" | "quiet";
+  className?: string;
+  ariaLabel?: string;
+};
 
 export function Button({
   children,
   onClick,
-  type = 'button',
+  type = "button",
   disabled,
-  variant = 'primary',
-  className = '',
+  variant = "primary",
+  className = "",
   ariaLabel,
 }: BtnProps) {
   const base =
-    'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45'
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45";
   const look =
-    variant === 'primary'
-      ? 'bg-pen text-white hover:bg-pen-dark'
-      : 'border border-grid bg-sheet text-ink hover:bg-pen-wash'
+    variant === "primary"
+      ? "bg-pen text-white hover:bg-pen-dark"
+      : "border border-grid bg-sheet text-ink hover:bg-pen-wash";
   return (
     <button
       type={type}
@@ -84,33 +86,59 @@ export function Button({
     >
       {children}
     </button>
-  )
+  );
 }
 
-export function Alert({ kind, children }: { kind: 'error' | 'note' | 'warn'; children: ReactNode }) {
+export function Alert({
+  kind,
+  children,
+}: {
+  kind: "error" | "note" | "warn";
+  children: ReactNode;
+}) {
   const look =
-    kind === 'error'
-      ? 'border-mark/40 bg-mark-wash text-mark'
-      : kind === 'warn'
-        ? 'border-hi bg-hi-wash text-ink'
-        : 'border-grid bg-sheet text-ink-soft'
+    kind === "error"
+      ? "border-mark/40 bg-mark-wash text-mark"
+      : kind === "warn"
+        ? "border-hi bg-hi-wash text-ink"
+        : "border-grid bg-sheet text-ink-soft";
   return (
-    <p role={kind === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${look}`}>
+    <p
+      role={kind === "error" ? "alert" : "status"}
+      className={`rounded-xl border px-4 py-3 text-sm ${look}`}
+    >
       {children}
     </p>
-  )
+  );
 }
 
 /** Five pencil ticks: how much help the student has used so far. */
-export function HelpMeter({ level }: { level: number }) {
+export function HelpMeter({
+  level,
+  compact = false,
+}: {
+  level: number;
+  compact?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3" role="img" aria-label={`Help level ${level} of 5`}>
+    <div
+      className="flex items-center gap-3"
+      role="img"
+      aria-label={`Help level ${level} of 5`}
+    >
       <div className="flex gap-1.5" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((n) => (
-          <span key={n} className={`h-2 w-7 rounded-full ${n <= level ? 'bg-pen' : 'bg-grid'}`} />
+          <span
+            key={n}
+            className={`h-2 rounded-full ${compact ? "w-4" : "w-7"} ${n <= level ? (compact ? "bg-hi" : "bg-pen") : compact ? "bg-white/30" : "bg-grid"}`}
+          />
         ))}
       </div>
-      <span className="text-sm text-ink-soft">Help level {level} of 5</span>
+      <span
+        className={`text-sm ${compact ? "text-white/90" : "text-ink-soft"}`}
+      >
+        {compact ? `Hint ${level}/5` : `Help level ${level} of 5`}
+      </span>
     </div>
-  )
+  );
 }

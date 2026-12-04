@@ -295,7 +295,22 @@ def _parse_statement(text: str):
 # ------------------------------------------------------------------ line / question
 
 
+_PM = re.compile(r"±|\+\s*[\\/]\s*-|\+\s*or\s*-|\bplus\s*minus\b", re.IGNORECASE)
+
+
+def _parse_plus_minus(raw: str) -> Parsed:
+    """x = (-b ± r)/c is two equations: the '+' branch or the '-' branch."""
+    if len(_PM.findall(raw)) != 1:
+        raise ParseError("only one ± per line is supported")
+    both = [parse_line(_PM.sub(sign, raw)) for sign in ("+", "-")]
+    if not all(q.kind == "eq" for q in both) or both[0].eqs[0].lhs != both[1].eqs[0].lhs:
+        raise ParseError("± is only supported in an equation like x = ...")
+    return Parsed("or", eqs=[both[0].eqs[0], both[1].eqs[0]], text=raw)
+
+
 def parse_line(raw: str) -> Parsed:
+    if _PM.search(raw):
+        return _parse_plus_minus(raw)
     s = normalize(raw)
     if ":" in s:  # "Add (1) & (2): 2x = 18" -> keep the maths after the colon
         s = s.rsplit(":", 1)[1].strip()

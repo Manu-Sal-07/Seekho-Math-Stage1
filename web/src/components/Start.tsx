@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { api, type ReadResponse } from '../api/client'
-import { Alert, Button } from './ui'
+import { useState } from "react";
+import { api, type ReadResponse } from "../api/client";
+import { Alert, Button } from "./ui";
 
-type Props = { onRead: (r: ReadResponse, photo: string | null) => void }
+type Props = { onRead: (r: ReadResponse, photo: string | null) => void };
 
 function typedRead(question: string, lines: string[]): ReadResponse {
   return {
@@ -14,49 +14,49 @@ function typedRead(question: string, lines: string[]): ReadResponse {
       bbox: [],
       confidence: 1,
       is_crossed_out: false,
-      script: 'latin',
-      status: 'agreed' as const,
+      script: "latin",
+      status: "agreed" as const,
       needs_confirmation: false,
       alt_plain_expr: null,
     })),
     warnings: [],
-    readers: { primary: 'typed', secondary: null, notes: [] },
-  }
+    readers: { primary: "typed", secondary: null, notes: [] },
+  };
 }
 
 const EXAMPLES = [
   {
-    title: 'Linear equation',
-    hint: 'A sign slips when a term crosses the equals sign',
-    question: 'Solve 5x - 7 = 2x + 8',
-    lines: ['5x - 7 = 2x + 8', '5x - 2x = 8 - 7', '3x = 1', 'x = 1/3'],
+    title: "Linear equation",
+    hint: "A sign slips when a term crosses the equals sign",
+    question: "Solve 5x - 7 = 2x + 8",
+    lines: ["5x - 7 = 2x + 8", "5x - 2x = 8 - 7", "3x = 1", "x = 1/3"],
   },
   {
-    title: 'Square of a sum',
-    hint: '(x + 3)² is expanded too quickly',
-    question: 'Solve (x + 3)^2 = 2x + 15',
-    lines: ['(x + 3)^2 = 2x + 15', 'x^2 + 9 = 2x + 15', 'x^2 - 2x - 6 = 0'],
+    title: "Square of a sum",
+    hint: "(x + 3)² is expanded too quickly",
+    question: "Solve (x + 3)^2 = 2x + 15",
+    lines: ["(x + 3)^2 = 2x + 15", "x^2 + 9 = 2x + 15", "x^2 - 2x - 6 = 0"],
   },
-]
+];
 
 export function Start({ onRead }: Props) {
-  const [mode, setMode] = useState<'photo' | 'type'>('photo')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [question, setQuestion] = useState('')
-  const [working, setWorking] = useState('')
+  const [mode, setMode] = useState<"photo" | "type">("photo");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [question, setQuestion] = useState("");
+  const [working, setWorking] = useState("");
 
   async function onFile(file: File | undefined) {
-    if (!file) return
-    setBusy(true)
-    setError(null)
+    if (!file) return;
+    setBusy(true);
+    setError(null);
     try {
-      onRead(await api.read(file), URL.createObjectURL(file))
+      onRead(await api.read(file), URL.createObjectURL(file));
     } catch (e) {
-      setError(`${(e as Error).message} You can type your lines instead.`)
-      setMode('type')
+      setError(`${(e as Error).message} You can type your lines instead.`);
+      setMode("type");
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 
@@ -67,13 +67,17 @@ export function Start({ onRead }: Props) {
           Show me your working.
         </h1>
         <p className="mt-3 max-w-prose text-lg text-ink-soft">
-          I find the line where it went off track, then help you fix it yourself. I won’t hand you
-          the answer.
+          I find the line where it went off track, then help you fix it
+          yourself. I won’t hand you the answer.
         </p>
       </section>
 
-      <div role="tablist" aria-label="How to share your working" className="flex gap-1 rounded-xl bg-grid/60 p-1">
-        {(['photo', 'type'] as const).map((m) => (
+      <div
+        role="tablist"
+        aria-label="How to share your working"
+        className="flex gap-1 rounded-xl bg-grid/60 p-1"
+      >
+        {(["photo", "type"] as const).map((m) => (
           <button
             key={m}
             role="tab"
@@ -81,33 +85,49 @@ export function Start({ onRead }: Props) {
             aria-selected={mode === m}
             onClick={() => setMode(m)}
             className={`min-h-11 flex-1 rounded-lg px-3 text-base font-medium transition-colors ${
-              mode === m ? 'bg-sheet text-ink shadow-sm' : 'text-ink-soft hover:text-ink'
+              mode === m
+                ? "bg-sheet text-ink shadow-sm"
+                : "text-ink-soft hover:text-ink"
             }`}
           >
-            {m === 'photo' ? 'Photo of my page' : 'Type it in'}
+            {m === "photo" ? "Photo of my page" : "Type it in"}
           </button>
         ))}
       </div>
 
-      {mode === 'photo' ? (
+      {mode === "photo" ? (
         <section className="flex flex-col gap-3">
           <label
-            className={`graph grid cursor-pointer place-items-center rounded-page border-2 border-dashed border-pen/50 px-6 py-12 text-center transition-colors hover:border-pen focus-within:border-pen ${busy ? 'opacity-70' : ''}`}
+            className={`graph grid cursor-pointer place-items-center rounded-page border-2 border-dashed border-pen/50 px-6 py-12 text-center transition-colors hover:border-pen focus-within:border-pen ${busy ? "opacity-70" : ""}`}
           >
             <span className="flex flex-col items-center gap-3">
-              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-pen">
+              <svg
+                width="44"
+                height="44"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="text-pen"
+              >
                 <path
                   d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.4l1-1.6A1 1 0 0 1 9.8 4h4.4a1 1 0 0 1 .9.4l1 1.6h1.4A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z"
                   stroke="currentColor"
                   strokeWidth="1.6"
                 />
-                <circle cx="12" cy="12.5" r="3.2" stroke="currentColor" strokeWidth="1.6" />
+                <circle
+                  cx="12"
+                  cy="12.5"
+                  r="3.2"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
               </svg>
               <span className="text-lg font-semibold">
-                {busy ? 'Reading your page…' : 'Take a photo or choose one'}
+                {busy ? "Reading your page…" : "Take a photo or choose one"}
               </span>
               <span className="max-w-xs text-sm text-ink-soft">
-                Put the question and all your steps in one picture. Keep your name and face out of it.
+                Put the question and all your steps in one picture. Keep your
+                name and face out of it.
               </span>
             </span>
             <input
@@ -139,7 +159,7 @@ export function Start({ onRead }: Props) {
             <textarea
               className="margin-rule min-h-40 rounded-xl border border-grid bg-sheet py-2 pr-3 pl-14 font-hand text-xl leading-[2.1rem]"
               value={working}
-              placeholder={'5x - 7 = 2x + 8\n5x - 2x = 8 - 7\n3x = 1'}
+              placeholder={"5x - 7 = 2x + 8\n5x - 2x = 8 - 7\n3x = 1"}
               onChange={(e) => setWorking(e.target.value)}
             />
           </label>
@@ -150,7 +170,7 @@ export function Start({ onRead }: Props) {
                 typedRead(
                   question,
                   working
-                    .split('\n')
+                    .split("\n")
                     .map((l) => l.trim())
                     .filter(Boolean),
                 ),
@@ -176,13 +196,17 @@ export function Start({ onRead }: Props) {
                 className="h-full w-full rounded-page border border-grid bg-sheet p-4 text-left transition-colors hover:border-pen hover:bg-pen-wash"
               >
                 <span className="block font-semibold">{ex.title}</span>
-                <span className="block font-hand text-lg text-ink-soft">{ex.question}</span>
-                <span className="mt-1 block text-sm text-ink-soft">{ex.hint}</span>
+                <span className="block font-hand text-lg text-ink-soft">
+                  {ex.question}
+                </span>
+                <span className="mt-1 block text-sm text-ink-soft">
+                  {ex.hint}
+                </span>
               </button>
             </li>
           ))}
         </ul>
       </section>
     </>
-  )
+  );
 }

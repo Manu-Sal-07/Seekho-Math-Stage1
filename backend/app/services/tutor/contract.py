@@ -24,7 +24,13 @@ _VERDICT = re.compile(
     r"that'?s correct|that is correct)\b",
     re.IGNORECASE,
 )
-_PET_NAME = re.compile(r"\b(dear|sweetie|buddy|champ|my friend|young man|kiddo)\b", re.IGNORECASE)
+_PET_NAME = re.compile(
+    r"\b(dear|sweetie|buddy|champ|my friend|young man|kiddo|beta|beti|yaar|bhai|dost)\b", re.IGNORECASE
+)
+# romanised Hindi in a reply to an English student (Hinglish students get it, English ones do not)
+_ROMAN_HINDI = re.compile(
+    r"\b(koi baat nahi|arre|chinta mat|bilkul|shabash|samajh|theek hai)\b", re.IGNORECASE
+)
 _EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
 _DEVANAGARI = re.compile("[ऀ-ॿ]")
 _NUM = re.compile(r"\d+(?:\.\d+)?")
@@ -54,6 +60,8 @@ def violations(
         bad.append("no emoji")
     if _PET_NAME.search(message):
         bad.append("no pet names")
+    if lang == "en" and _ROMAN_HINDI.search(message):
+        bad.append("reply in the student's language (English)")
     if lang == "hi" and not _DEVANAGARI.search(message):
         bad.append("answer in Hindi, in Devanagari")
     if lang != "hi" and _DEVANAGARI.search(message):

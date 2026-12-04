@@ -53,7 +53,7 @@ cd backend && uv run python ../scripts/demo_students.py
 Tests and checks:
 
 ```bash
-cd backend && uv run pytest -q                     # 213 tests, all offline
+cd backend && uv run pytest -q                     # 214 tests, all offline
 uv run python -m eval.verify_golden                # verifier vs. labelled pages
 uv run python -m eval.synthetic --n 150 --seed 11  # 1,950 generated attempts
 uv run python eval/tutor_eval.py                   # replays 5 conversations on a running API and scores every tutor message

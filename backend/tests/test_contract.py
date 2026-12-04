@@ -95,3 +95,12 @@ def test_two_bad_messages_fall_back_to_the_template():
 def test_exactly_inside_a_sentence_is_not_a_verdict():
     assert violations("Write down exactly what you did.", draft="Write down what you did.") == []
     assert violations("Exactly! Now look again.", draft="Look again.")
+
+
+def test_hindi_pet_names_and_romanised_hindi_are_caught_for_english_students():
+    from app.services.tutor.contract import violations
+
+    kw = dict(draft="Look at line 2.", student_text="i am not sure", lang="en", action="hint", line_numbers=[2])
+    assert violations("Koi baat nahi, beta! Look at line 2.", **kw)
+    assert violations("Look at line 2, yaar.", **kw)
+    assert not violations("Look at line 2 and tell me what changed.", **kw)

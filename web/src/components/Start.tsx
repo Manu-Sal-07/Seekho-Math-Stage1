@@ -59,7 +59,12 @@ export function Start({ onRead, onResume, onDevices, onDoubts }: Props) {
     try {
       onRead(await api.read(file), url);
     } catch (e) {
-      setError(`${(e as Error).message} You can type your lines instead.`);
+      const msg = (e as Error).message;
+      setError(
+        /type your lines/i.test(msg)
+          ? msg
+          : `${msg} You can type your lines instead.`,
+      );
       setMode("type");
     } finally {
       setBusy(false);

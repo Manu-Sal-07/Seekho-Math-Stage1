@@ -45,7 +45,7 @@ models:
       - {provider: heuristic, id: regex_classifier}
 
 timeouts_s:
-  read: 40
+  read: 25
   judge: 40
   tutor: 15
   classifier: 8

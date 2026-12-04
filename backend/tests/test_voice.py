@@ -86,3 +86,18 @@ def test_provider_failure_is_a_clean_502(key, monkeypatch):
 
 def test_speak_text_length_is_capped(key):
     assert client.post("/api/voice/speak", json={"text": "x" * 501}).status_code == 422
+
+
+def test_codec_suffix_is_stripped_because_the_provider_rejects_it(key, monkeypatch):
+    seen = []
+
+    def handler(req):
+        seen.append(req.content)
+        return httpx.Response(200, json={"transcript": "ok"})
+
+    fake_sarvam(monkeypatch, handler)
+    r = client.post(
+        "/api/voice/transcribe", files={"file": ("a.webm", b"audio", "audio/webm;codecs=opus")}
+    )
+    assert r.status_code == 200
+    assert b"audio/webm;codecs" not in seen[0] and b"Content-Type: audio/webm" in seen[0]

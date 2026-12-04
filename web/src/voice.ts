@@ -35,6 +35,19 @@ export function onSpeakingChange(f: () => void) {
   return () => void listeners.delete(f);
 }
 
+/** Resolves when nothing is being spoken any more (finished, stopped or failed). */
+export function speechEnded(): Promise<void> {
+  return new Promise((resolve) => {
+    if (playing === null) return resolve();
+    const off = onSpeakingChange(() => {
+      if (playing === null) {
+        off();
+        resolve();
+      }
+    });
+  });
+}
+
 export function stopSpeaking() {
   ticket++;
   current?.pause();
@@ -96,7 +109,7 @@ type Recognition = {
   interimResults: boolean;
   onresult:
     ((e: { results: { 0: { 0: { transcript: string } } } }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -119,19 +132,81 @@ export async function canListen(): Promise<boolean> {
 
 export type Listener = { stop: () => void };
 
+/** onDone's error when nobody said anything. */
+export const SILENCE = "__silence__";
+
+/**
+ * Watch the microphone and call `onEnd` once the student has spoken and then gone quiet. The
+ * threshold follows the room: it is set from the first moments of background noise.
+ */
+function watchSilence(
+  stream: MediaStream,
+  onEnd: () => void,
+  onHeard: () => void,
+): () => void {
+  const Ctx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext: typeof AudioContext })
+      .webkitAudioContext;
+  const ctx = new Ctx();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Uint8Array(analyser.fftSize);
+  const started = performance.now();
+  let floor = 1;
+  let lastLoud = 0;
+  let heard = false;
+  const timer = setInterval(() => {
+    analyser.getByteTimeDomainData(buf);
+    let sum = 0;
+    for (const v of buf) sum += ((v - 128) / 128) ** 2;
+    const rms = Math.sqrt(sum / buf.length);
+    const now = performance.now();
+    if (now - started < 400) floor = Math.min(floor, rms);
+    const loud = rms > Math.max(0.02, floor * 3);
+    if (loud) {
+      lastLoud = now;
+      if (!heard) {
+        heard = true;
+        onHeard();
+      }
+    }
+    const quietFor = now - (lastLoud || started);
+    if (
+      (heard && quietFor > 1300) ||
+      (!heard && now - started > 8000) ||
+      now - started > 25_000
+    )
+      onEnd();
+  }, 80);
+  return () => {
+    clearInterval(timer);
+    void ctx.close();
+  };
+}
+
 /** Start listening. `onText` gets the transcript; `onDone` always fires once at the end. */
 export async function listen(
   lang: string,
   onText: (t: string) => void,
   onDone: (error?: string) => void,
+  opts: { auto?: boolean } = {},
 ): Promise<Listener> {
   if (await serverVoiceAvailable()) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const rec = new MediaRecorder(stream);
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => chunks.push(e.data);
+    let heard = false;
+    let stopWatching = () => {};
     rec.onstop = async () => {
+      stopWatching();
       stream.getTracks().forEach((t) => t.stop()); // release the microphone
+      if (opts.auto && !heard) {
+        onDone(SILENCE); // nobody spoke: do not pay to transcribe quiet
+        return;
+      }
       try {
         const { text } = await api.transcribe(
           new Blob(chunks, { type: rec.mimeType }),
@@ -143,6 +218,12 @@ export async function listen(
       }
     };
     rec.start();
+    if (opts.auto)
+      stopWatching = watchSilence(
+        stream,
+        () => rec.state === "recording" && rec.stop(),
+        () => (heard = true),
+      );
     setTimeout(() => rec.state === "recording" && rec.stop(), 30_000); // hard cap
     return { stop: () => rec.state === "recording" && rec.stop() };
   }
@@ -155,7 +236,14 @@ export async function listen(
   r.lang = BCP47[lang] ?? "en-IN";
   r.interimResults = false;
   r.onresult = (e) => onText(e.results[0][0].transcript);
-  r.onerror = () => onDone("I could not hear that. Please try again or type.");
+  r.onerror = (e) => {
+    const code = e?.error;
+    onDone(
+      opts.auto && code === "no-speech"
+        ? SILENCE
+        : "I could not hear that. Please try again or type.",
+    );
+  };
   r.onend = () => onDone();
   r.start();
   return { stop: () => r.stop() };

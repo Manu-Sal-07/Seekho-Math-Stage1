@@ -13,6 +13,7 @@ from app.providers.router import ModelRouter
 from app.services.tutor import wording
 from app.services.tutor.lang import detect_lang, detect_question_lang, outcome_message, twin_intro
 from app.services.tutor.policy import TutorState, classify_reply, next_move, opening_move
+from app.services.tutor.spoken import spoken_to_math
 from app.services.tutor.twin import make_practice, make_twin
 from app.services.verifier.algebra import misconceptions
 
@@ -135,6 +136,15 @@ def handle_reply(
         attempt_ok = True
     elif last and last["status"] == "break":
         attempt_ok = False
+    else:
+        # said aloud: "five x minus two x equals eight plus seven" is a line of maths too
+        said = spoken_to_math(text)
+        if said:
+            probe = checker.run({"question": s.question, "lines": [*s.lines[: st.break_line - 1], said]})
+            last = probe["lines"][-1] if probe["lines"] else None
+            if last and last["status"] in ("ok", "break"):
+                attempt_ok = last["status"] == "ok"
+                text = said
 
     s.private = {**s.private, "lang": detect_lang(text, s.private.get("lang", "en"))}
     reply = classify_reply(text, attempt_ok)

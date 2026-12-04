@@ -30,6 +30,11 @@ def _key() -> str:
     return key.get_secret_value()
 
 
+def _mime(content_type: str | None) -> str:
+    """Browsers label recordings "audio/webm;codecs=opus"; the speech service wants the bare type."""
+    return (content_type or "audio/webm").split(";")[0].strip().lower() or "audio/webm"
+
+
 def _cfg() -> dict:
     return get_settings().config.get("voice", {})
 
@@ -50,7 +55,7 @@ async def transcribe(file: UploadFile) -> dict:
                 headers={"api-subscription-key": key},
                 data={"model": cfg.get("stt_model", "saaras:v4"), "mode": "codemix"},
                 files={
-                    "file": (file.filename or "audio.webm", data, file.content_type or "audio/webm")
+                    "file": (file.filename or "audio.webm", data, _mime(file.content_type))
                 },
             )
         resp.raise_for_status()

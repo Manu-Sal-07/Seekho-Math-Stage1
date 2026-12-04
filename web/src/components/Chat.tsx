@@ -5,8 +5,10 @@ import {
   canSpeak,
   listen,
   onSpeakingChange,
+  SILENCE,
   speak,
   speakingText,
+  speechEnded,
   stopSpeaking,
   type Listener,
 } from "../voice";
@@ -106,28 +108,120 @@ export function Chat({
     return () => stopSpeaking();
   }, []);
   useEffect(() => {
-    if (readAloud && lastTutor && speakingText() !== lastTutor.text)
+    if (
+      readAloud &&
+      !talking.current &&
+      lastTutor &&
+      speakingText() !== lastTutor.text
+    )
       void speak(lastTutor.text, session.lang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readAloud, lastTutor?.text]);
 
-  async function send(override?: string) {
+  async function send(override?: string): Promise<SessionView | null> {
     const value = (override ?? text).trim();
-    if (!value || busy) return;
+    if (!value || busy) return null;
     if (pending.current?.text !== value)
       pending.current = { text: value, key: crypto.randomUUID() };
     setBusy(true);
     setError(null);
     try {
-      setSession(await api.reply(session.id, value, pending.current.key));
+      const next = await api.reply(session.id, value, pending.current.key);
+      setSession(next);
       setText("");
       pending.current = null;
+      return next;
     } catch (e) {
       setError((e as Error).message);
+      return null;
     } finally {
       setBusy(false);
     }
   }
+
+  // ---- talk mode: listen, send, answer aloud, listen again, until the student stops it
+  const [talk, setTalk] = useState(false);
+  const [phase, setPhase] = useState<"listen" | "think" | "speak" | null>(null);
+  const talking = useRef(false);
+  const latest = useRef(session);
+  latest.current = session;
+
+  function stopTalk(note?: string) {
+    talking.current = false;
+    setTalk(false);
+    setPhase(null);
+    listener.current?.stop();
+    stopSpeaking();
+    if (note) setError(note);
+  }
+
+  async function heardOnce(): Promise<
+    { text: string } | { silence: true } | { error: string }
+  > {
+    return new Promise((resolve) => {
+      let got = "";
+      listen(
+        latest.current.lang,
+        (t) => (got = t),
+        (err) => {
+          if (err === SILENCE) resolve({ silence: true });
+          else if (err) resolve({ error: err });
+          else resolve(got.trim() ? { text: got.trim() } : { silence: true });
+        },
+        { auto: true },
+      )
+        .then((l) => (listener.current = l))
+        .catch(() =>
+          resolve({
+            error: "I can’t use the microphone. Please type your reply.",
+          }),
+        );
+    });
+  }
+
+  async function talkLoop() {
+    let quiet = 0;
+    while (talking.current) {
+      setPhase("listen");
+      const heard = await heardOnce();
+      if (!talking.current) return;
+      if ("error" in heard) return stopTalk(heard.error);
+      if ("silence" in heard) {
+        if (++quiet >= 2)
+          return stopTalk(
+            "I stopped listening because I could not hear you. Tap Talk to start again.",
+          );
+        continue;
+      }
+      quiet = 0;
+      setPhase("think");
+      const next = await send(heard.text);
+      if (!talking.current) return;
+      if (!next) return stopTalk();
+      const reply = [...next.messages]
+        .reverse()
+        .find((m) => m.role === "tutor");
+      if (reply) {
+        setPhase("speak");
+        void speak(reply.text, next.lang);
+        await speechEnded();
+      }
+      if (next.status !== "tutoring") return stopTalk();
+    }
+  }
+
+  function toggleTalk() {
+    if (talking.current) {
+      stopTalk();
+      return;
+    }
+    setError(null);
+    stopSpeaking();
+    talking.current = true;
+    setTalk(true);
+    void talkLoop();
+  }
+  useEffect(() => () => stopTalk(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function toggleMic() {
     if (listening) {
@@ -267,6 +361,29 @@ export function Chat({
             e.target.value = "";
           }}
         />
+        {talk && phase && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-full bg-pen-wash/80 px-3 py-2 text-sm font-medium"
+          >
+            <span
+              aria-hidden="true"
+              className={`size-3 rounded-full ${
+                phase === "listen"
+                  ? "bg-mark motion-safe:animate-pulse"
+                  : phase === "think"
+                    ? "bg-hi motion-safe:animate-bounce"
+                    : "bg-tick motion-safe:animate-pulse"
+              }`}
+            />
+            {phase === "listen"
+              ? "Listening… just talk"
+              : phase === "think"
+                ? "Thinking…"
+                : "Speaking… tap Talk to stop"}
+          </p>
+        )}
         {error && <Alert kind="error">{error}</Alert>}
         <form
           className={`flex items-center gap-1.5 ${glass ? "rounded-full border border-white/70 bg-white/60 p-1 shadow-inner" : ""}`}
@@ -339,6 +456,35 @@ export function Chat({
               />
             </svg>
           </button>
+          {micOk && (
+            <button
+              type="button"
+              aria-label={
+                talk ? "Stop talking with the tutor" : "Talk with the tutor"
+              }
+              aria-pressed={talk}
+              title="Talk with the tutor"
+              onClick={toggleTalk}
+              className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors ${
+                talk ? "bg-pen text-white" : "text-pen hover:bg-white/80"
+              }`}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          )}
           {micOk && (
             <button
               type="button"

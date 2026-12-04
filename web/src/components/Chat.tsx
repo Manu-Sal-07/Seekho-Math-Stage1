@@ -587,7 +587,7 @@ export function Chat({
     <>
       {session.twin_problem && session.break_line !== null && (
         <section
-          className="rounded-[20px] border border-hi/80 bg-hi-wash/85 p-3.5"
+          className="spot rounded-[24px] border border-hi/70 bg-gradient-to-br from-hi-wash via-white to-hi-wash p-4 shadow-[0_18px_40px_-22px_rgba(200,150,0,0.6)]"
           aria-label="Next problem"
         >
           <p className="font-semibold">Now you try one</p>

@@ -59,7 +59,7 @@ export function Devices({ onClose }: Props) {
     >
       <div className="glass flex max-h-[92dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-[28px] p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Use on another device</h2>
+          <h2 className="text-2xl font-bold">Use on another device</h2>
           <button
             type="button"
             aria-label="Close"
@@ -89,7 +89,7 @@ export function Devices({ onClose }: Props) {
           ) : (
             <>
               <p
-                className="rounded-2xl bg-white/70 py-3 text-center font-mono text-4xl tracking-[0.25em]"
+                className="gradient-text rounded-2xl bg-white/70 py-4 text-center font-mono text-5xl font-bold tracking-[0.25em]"
                 aria-label={`Your code is ${code.split("").join(" ")}`}
               >
                 {code.slice(0, 3)} {code.slice(3)}

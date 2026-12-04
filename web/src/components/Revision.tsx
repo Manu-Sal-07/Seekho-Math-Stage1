@@ -33,10 +33,10 @@ function Group({
   onPractice: Props["onPractice"];
 }) {
   return (
-    <article className="break-inside-avoid rounded-page border border-grid bg-sheet p-4">
+    <article className="card spot break-inside-avoid !rounded-[24px] p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="text-lg font-semibold">{g.name}</h3>
-        <span className="text-sm font-medium text-mark">
+        <h3 className="text-xl font-bold">{g.name}</h3>
+        <span className="rounded-full bg-mark-wash px-2.5 py-0.5 text-sm font-semibold text-mark">
           {g.count === 1 ? "once" : `${g.count} times`}
         </span>
       </div>
@@ -47,12 +47,12 @@ function Group({
         </p>
       )}
 
-      <p className="mt-3 rounded-xl bg-tick-wash px-3 py-2">
+      <p className="mt-3 rounded-2xl border border-tick/15 bg-tick-wash px-3.5 py-2.5">
         <span className="block text-xs font-semibold text-tick">The rule</span>
         {g.rule}
       </p>
       {g.check && (
-        <p className="mt-2 rounded-xl bg-hi-wash px-3 py-2">
+        <p className="mt-2 rounded-2xl border border-hi/50 bg-hi-wash px-3.5 py-2.5">
           <span className="block text-xs font-semibold text-ink-soft">
             A quick check
           </span>
@@ -64,7 +64,7 @@ function Group({
         {g.examples.map((e, i) => (
           <li
             key={i}
-            className="rounded-xl border border-grid px-3 py-2 text-sm"
+            className="rounded-2xl border border-white/90 bg-white/60 px-3.5 py-2.5 text-sm"
           >
             {e.question && <p className="text-ink-soft">{e.question}</p>}
             <p>
@@ -130,7 +130,7 @@ export function Revision({ onBack, onPractice }: Props) {
       <div className="no-print flex items-center justify-between">
         <button
           type="button"
-          className="min-h-11 text-sm font-medium text-pen"
+          className="min-h-11 rounded-full border border-white/90 bg-white/70 px-4 text-sm font-semibold text-pen backdrop-blur hover:bg-white"
           onClick={onBack}
         >
           Back
@@ -138,7 +138,7 @@ export function Revision({ onBack, onPractice }: Props) {
         {book && book.mistakes > 0 && (
           <button
             type="button"
-            className="min-h-11 rounded-full border border-grid bg-sheet px-4 text-sm font-semibold"
+            className="min-h-11 rounded-full border border-white/90 bg-white/70 px-4 text-sm font-semibold backdrop-blur hover:bg-white"
             onClick={() => window.print()}
           >
             Print or save as PDF
@@ -147,15 +147,32 @@ export function Revision({ onBack, onPractice }: Props) {
       </div>
 
       <div>
-        <h1 id="rev-h" className="text-3xl font-semibold tracking-tight">
-          My mistakes
+        <h1
+          id="rev-h"
+          className="text-4xl font-extrabold tracking-tight sm:text-5xl"
+        >
+          My <span className="gradient-text">mistakes</span>
         </h1>
         {book && book.mistakes > 0 && (
-          <p className="mt-1 text-ink-soft">
-            {book.mistakes} slip{book.mistakes === 1 ? "" : "s"} found so far,
-            and you fixed {book.fixed_alone} on your own. Read this the night
-            before the exam.
-          </p>
+          <>
+            <p className="mt-2 text-lg text-ink-soft">
+              Read this the night before the exam.
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="tile bg-gradient-to-br from-mark-wash to-white">
+                <b className="text-mark">{book.mistakes}</b>
+                <span className="text-sm text-ink-soft">slips found</span>
+              </div>
+              <div className="tile bg-gradient-to-br from-tick-wash to-white">
+                <b className="text-tick">{book.fixed_alone}</b>
+                <span className="text-sm text-ink-soft">fixed on your own</span>
+              </div>
+              <div className="tile bg-gradient-to-br from-pen-wash to-white">
+                <b className="text-pen">{book.groups.length}</b>
+                <span className="text-sm text-ink-soft">kinds to remember</span>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -163,7 +180,7 @@ export function Revision({ onBack, onPractice }: Props) {
       {!book && !error && <p role="status">Loading…</p>}
 
       {book && book.mistakes === 0 && (
-        <p className="rounded-page border border-grid bg-sheet p-4 text-ink-soft">
+        <p className="card p-6 text-center text-lg text-ink-soft">
           Nothing here yet. When you check a page that has a slip, it is saved
           here with the rule, so you can revise it before the exam.
         </p>
@@ -174,13 +191,12 @@ export function Revision({ onBack, onPractice }: Props) {
           aria-label="How you are doing by topic"
           className="break-inside-avoid"
         >
-          <h2 className="font-semibold">How you are doing, topic by topic</h2>
+          <h2 className="text-xl font-bold">
+            How you are doing, topic by topic
+          </h2>
           <ul className="mt-2 flex flex-col gap-2">
             {book.topics.map((t) => (
-              <li
-                key={t.topic}
-                className="rounded-xl border border-grid bg-sheet px-3 py-2"
-              >
+              <li key={t.topic} className="card !rounded-[18px] px-4 py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{t.topic}</span>
                   <span
@@ -196,12 +212,12 @@ export function Revision({ onBack, onPractice }: Props) {
                   </span>
                 </div>
                 <div
-                  className="mt-1.5 h-2 overflow-hidden rounded-full bg-grid"
+                  className="mt-2 h-2.5 overflow-hidden rounded-full bg-grid/70"
                   role="img"
                   aria-label={`${t.clean} of ${t.tries} pages needed little or no help`}
                 >
                   <div
-                    className={`h-full ${t.status === "practise" ? "bg-mark" : "bg-tick"}`}
+                    className={`grow h-full rounded-full ${t.status === "practise" ? "bg-gradient-to-r from-mark to-hi" : t.status === "new" ? "bg-gradient-to-r from-pen to-violet" : "bg-gradient-to-r from-tick to-aqua"}`}
                     style={{ width: `${(t.clean / t.tries) * 100}%` }}
                   />
                 </div>
@@ -218,9 +234,9 @@ export function Revision({ onBack, onPractice }: Props) {
         <>
           <section
             aria-label="Before the exam"
-            className="break-inside-avoid rounded-page border border-pen/40 bg-pen-wash p-4"
+            className="card break-inside-avoid !rounded-[24px] bg-gradient-to-br from-pen-wash to-white p-5"
           >
-            <h2 className="font-semibold">Before the exam, remember</h2>
+            <h2 className="text-xl font-bold">Before the exam, remember</h2>
             <ul className="mt-2 flex flex-col gap-1.5">
               {book.checklist.map((t) => (
                 <li key={t} className="flex gap-2">

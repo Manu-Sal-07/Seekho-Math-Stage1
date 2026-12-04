@@ -35,10 +35,13 @@ function Mine({ d, onDelete }: { d: Doubt; onDelete: (c: string) => void }) {
     }
   };
   return (
-    <li className="rounded-page border border-grid bg-sheet p-4">
+    <li className="card spot !rounded-[24px] p-5">
       <p className="font-hand text-xl">{d.question}</p>
       <p className="mt-1 text-sm text-ink-soft">
-        Code <span className="font-mono tracking-widest">{d.code}</span>
+        Code{" "}
+        <span className="rounded-lg bg-pen-wash px-2 py-0.5 font-mono font-semibold tracking-[0.25em] text-pen">
+          {d.code}
+        </span>
         {d.expired ? " · expired" : ""}
       </p>
       {d.attempts.length === 0 ? (
@@ -48,7 +51,14 @@ function Mine({ d, onDelete }: { d: Doubt; onDelete: (c: string) => void }) {
       ) : (
         <ul className="mt-2 flex flex-col gap-1" aria-label="Friends who tried">
           {d.attempts.map((a, i) => (
-            <li key={i} className={`text-sm font-medium ${tone[a.outcome]}`}>
+            <li
+              key={i}
+              className={`flex items-center gap-2 text-sm font-semibold ${tone[a.outcome]}`}
+            >
+              <span
+                className="size-2 rounded-full bg-current"
+                aria-hidden="true"
+              />
               {a.who} {a.label}
             </li>
           ))}
@@ -115,19 +125,22 @@ export function Doubts({ incoming, onBack, onTry }: Props) {
     <section className="flex flex-col gap-4" aria-labelledby="doubt-h">
       <button
         type="button"
-        className="min-h-11 self-start text-sm font-medium text-pen"
+        className="min-h-11 self-start rounded-full border border-white/90 bg-white/70 px-4 text-sm font-semibold text-pen backdrop-blur hover:bg-white"
         onClick={onBack}
       >
         Back
       </button>
-      <h1 id="doubt-h" className="text-3xl font-semibold tracking-tight">
-        Doubts with friends
+      <h1
+        id="doubt-h"
+        className="text-4xl font-extrabold tracking-tight sm:text-5xl"
+      >
+        Doubts with <span className="gradient-text">friends</span>
       </h1>
 
       {incoming && (
         <section
           aria-label="A doubt from a friend"
-          className="rounded-page border border-pen/40 bg-pen-wash p-4"
+          className="card !rounded-[26px] bg-gradient-to-br from-pen-wash via-white to-hi-wash p-5"
         >
           <h2 className="font-semibold">
             {incoming.mine ? "Your doubt" : "A friend sent you this"}
@@ -158,7 +171,10 @@ export function Doubts({ incoming, onBack, onTry }: Props) {
         </section>
       )}
 
-      <section className="flex flex-col gap-2" aria-label="Share a doubt">
+      <section
+        className="card flex flex-col gap-2 p-5"
+        aria-label="Share a doubt"
+      >
         <label htmlFor="doubt-q" className="font-semibold">
           Stuck on a question? Ask your friends
         </label>
@@ -188,7 +204,7 @@ export function Doubts({ incoming, onBack, onTry }: Props) {
       </section>
 
       <section aria-label="My shared doubts" className="flex flex-col gap-2">
-        <h2 className="font-semibold">Doubts I shared</h2>
+        <h2 className="text-2xl font-bold">Doubts I shared</h2>
         {list === null && !error && <p role="status">Loading…</p>}
         {list?.length === 0 && (
           <p className="text-ink-soft">Nothing shared yet.</p>

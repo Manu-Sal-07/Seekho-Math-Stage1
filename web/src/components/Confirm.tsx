@@ -94,7 +94,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
         </div>
       )}
       <section className="pt-2">
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight">
+        <h1 className="text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
           Is this what you wrote?
         </h1>
         <p className="mt-2 max-w-prose text-ink-soft">
@@ -120,7 +120,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
       )}
 
       {photo && (
-        <div className="relative overflow-hidden rounded-page border border-grid bg-sheet">
+        <div className="card relative overflow-hidden !rounded-[24px] p-1.5">
           <img src={photo} alt="Your notebook page" className="block w-full" />
           {rows.map(
             (r, i) =>
@@ -155,7 +155,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
         Question
         <input
           data-math
-          className="min-h-12 rounded-xl border border-grid bg-sheet px-3 font-hand text-xl"
+          className="min-h-12 rounded-2xl border border-white/90 bg-white/80 px-3.5 font-hand text-xl shadow-sm"
           value={question}
           maxLength={500}
           onChange={(e) => setQuestion(e.target.value)}
@@ -163,7 +163,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
       </label>
 
       <ol
-        className="margin-rule overflow-hidden rounded-page border border-grid bg-sheet"
+        className="margin-rule card overflow-hidden !rounded-[24px]"
         aria-label="Lines I read"
       >
         {rows.map((r, i) => (
@@ -234,7 +234,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
       </ol>
       <button
         type="button"
-        className="self-start text-sm font-medium text-pen underline underline-offset-2"
+        className="min-h-11 self-start rounded-full border border-white/90 bg-white/70 px-4 text-sm font-semibold text-pen backdrop-blur hover:bg-white"
         onClick={() => setRows((rs) => [...rs, blank(rs.length + 1)])}
       >
         Add a line I missed
@@ -242,7 +242,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
 
       {error && <Alert kind="error">{error}</Alert>}
 
-      <div className="sticky bottom-0 -mx-4 flex gap-3 border-t border-grid bg-paper px-4 py-3 sm:-mx-6 sm:px-6">
+      <div className="bar-glass sticky bottom-0 z-30 -mx-4 flex gap-3 px-4 py-3 sm:-mx-6 sm:px-6">
         <Button variant="quiet" onClick={onBack}>
           Back
         </Button>

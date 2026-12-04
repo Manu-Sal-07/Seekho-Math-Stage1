@@ -6,9 +6,9 @@ An AI maths tutor for Class 10 students. The student uploads a photo of a questi
 
 ## How it flows
 
-<p align="center"><img src="docs/flow.svg" alt="Animated flow: photo, read, confirm, verify with SymPy, pick hint level, reword with rule check, student replies, re-check, fixed and practice, saved to My mistakes" width="100%"></p>
+<p align="center"><img src="docs/flow.svg" alt="Animated system diagram: student device, backend services run by code, and the five-level hint ladder, with a dot following one page from photo to fixed line" width="100%"></p>
 
-Orange dots are one student's page moving through the system. **Code** (green) decides what is right; the **AI** (purple) only reads handwriting and rewords hints; the **student** (blue) confirms and fixes their own line.
+One picture, three views: the **architecture** (student device, backend), the **request flow** (the numbered boxes 1 to 10; orange dots are one student's page moving through), and the **hint ladder** (L1 to L5, which lights up as help escalates). **Code** (green) decides what is right; the **AI** (purple) only reads handwriting and rewords hints; the **student** (blue) confirms and fixes their own line.
 
 ## The idea in one minute
 

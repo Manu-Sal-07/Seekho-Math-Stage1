@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Logo } from "./ui";
 
 type Box = number[] | null; // [ymin, xmin, ymax, xmax], 0-1000, null when the reader gave none
@@ -34,6 +34,45 @@ export function PhotoStage({
   children,
 }: Props) {
   const [open, setOpen] = useState(true);
+  // The student can drag the panel anywhere, so it never hides the line they are working on.
+  const [off, setOff] = useState({ x: 0, y: 0 });
+  const panel = useRef<HTMLElement>(null);
+  const drag = useRef<{
+    px: number;
+    py: number;
+    ox: number;
+    oy: number;
+  } | null>(null);
+
+  function startDrag(e: PointerEvent<HTMLElement>) {
+    if ((e.target as HTMLElement).closest("button")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { px: e.clientX, py: e.clientY, ox: off.x, oy: off.y };
+  }
+  function moveDrag(e: PointerEvent<HTMLElement>) {
+    const d = drag.current;
+    if (!d) return;
+    let x = d.ox + e.clientX - d.px;
+    let y = d.oy + e.clientY - d.py;
+    const r = panel.current?.getBoundingClientRect();
+    if (r) {
+      // keep the whole panel on screen: clamp the move, don't refuse it
+      const clamp = (v: number, lo: number, hi: number) =>
+        Math.min(Math.max(v, lo), Math.max(lo, hi));
+      const dx = clamp(x - off.x, 8 - r.left, window.innerWidth - 8 - r.right);
+      const dy = clamp(
+        y - off.y,
+        60 - r.top,
+        window.innerHeight - 6 - r.bottom,
+      );
+      x = off.x + dx;
+      y = off.y + dy;
+    }
+    setOff({ x, y });
+  }
+  function endDrag() {
+    drag.current = null;
+  }
   const target = breakLine ? boxes[breakLine - 1] : null;
   const lastGood = breakLine ? breakLine - 1 : boxes.length;
   const anchored = ok(target);
@@ -148,18 +187,39 @@ export function PhotoStage({
           )}
 
           <section
+            ref={panel}
             aria-label="Tutor"
             className={`z-10 ${
               anchored
-                ? "absolute left-1/2 w-[min(28rem,calc(100vw-1.5rem))] -translate-x-1/2"
+                ? "absolute left-1/2 w-[min(28rem,calc(100vw-1.5rem))]"
                 : "relative mx-auto mt-5 w-[min(28rem,calc(100vw-1.5rem))]"
             }`}
-            style={place}
+            style={{
+              ...place,
+              transform: `translate(${anchored ? `calc(-50% + ${off.x}px)` : `${off.x}px`}, ${off.y}px)`,
+            }}
           >
             {open ? (
               <div className="glass rounded-[28px]">
-                <div className="flex items-center justify-between px-4 pt-3 pb-1">
+                <div
+                  className="flex cursor-grab touch-none items-center justify-between rounded-t-[28px] px-4 pt-2 pb-1 select-none active:cursor-grabbing"
+                  onPointerDown={startDrag}
+                  onPointerMove={moveDrag}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
+                  onDoubleClick={() => setOff({ x: 0, y: 0 })}
+                  title="Drag to move. Double-click to put it back."
+                  data-testid="tutor-grip"
+                >
                   <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                    <span
+                      className="grid grid-cols-2 gap-[3px] opacity-45"
+                      aria-hidden="true"
+                    >
+                      {Array.from({ length: 6 }, (_, i) => (
+                        <i key={i} className="size-[3px] rounded-full bg-ink" />
+                      ))}
+                    </span>
                     <span
                       className={`size-2.5 rounded-full ${tone === "tick" ? "bg-tick" : "bg-mark"} shadow-[0_0_0_3px_rgba(255,255,255,0.6)]`}
                       aria-hidden="true"

@@ -66,3 +66,11 @@ Short answers to "why did you do it that way?", one per decision.
 - **Never shows the answer early.** The corrected step appears in the sheet only once a session has ended (fixed, or handed to a teacher), not while the student is still working on it.
 - **No model in the content.** The rule, quick check and exam tip for each mistake type are hand-written in `misconceptions.json`; practice problems come from the same generators the tutor uses. A revision sheet cannot teach something wrong.
 - **Schema change.** `sessions.student_id` is added to an existing database on start-up (`create_all` never alters a table).
+
+## Carrying a session across devices
+
+- **Identity.** The random student id from the notebook becomes the thing devices share. A device joins with a 6-digit, single-use, 10-minute code made on a device that already has the pages (or a `/?link=CODE` link). Joining makes this device adopt that id and moves the pages it had checked across, so nothing is lost. There is no login. Cost of that choice: the id is a bearer secret, so anyone with the code in the 10-minute window can join; wrong codes are throttled (5 a minute per client, in memory, which is fine for one server).
+- **Opening a page elsewhere needs the page.** A session now stores the cleaned photo hash and the line boxes, and the photo itself sits in `storage/photos` (EXIF stripped by the existing normaliser). A photo is served only to the student whose session used it, and is deleted with their history unless another session still points at it.
+- **Ownership.** A session with a student id answers only to that id. Sessions without one (the typed demo, the old tests) stay open as before.
+- **Live sync is polling, not a socket.** An open tutoring session asks for its state every 3 seconds while the tab is visible, and straight away when the tab comes back. Polling needs no extra infrastructure and works through any proxy; a reply from another device appears in a few seconds. The version column already makes two simultaneous replies safe: the second gets a 409 and reloads. Server-sent events would make it instant, and are the next step if this mattered more.
+- **Tablet.** No special mode: the pen pad already takes finger, stylus and mouse, so a tablet joined to the same student is just another device on the same chat.

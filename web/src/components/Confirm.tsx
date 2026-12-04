@@ -62,7 +62,12 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
     try {
       const boxes = included.map((r) => (r.bbox.length === 4 ? r.bbox : null));
       onStarted(
-        await api.startSession(question.trim() || null, lines),
+        await api.startSession(
+          question.trim() || null,
+          lines,
+          photo ? read.image_sha256 : null,
+          photo ? boxes : null,
+        ),
         question,
         lines,
         boxes,

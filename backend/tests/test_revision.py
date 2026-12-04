@@ -12,7 +12,7 @@ H = lambda sid: {"X-Student-Id": sid}  # noqa: E731
 def _slip(client, sid, fix=True):
     s = client.post("/api/session", json={"question": Q, "lines": LINES}, headers=H(sid)).json()
     if fix:
-        s = client.post(f"/api/session/{s['id']}/reply", json={"text": "5x - 2x = 8 + 7"}).json()
+        s = client.post(f"/api/session/{s['id']}/reply", json={"text": "5x - 2x = 8 + 7"}, headers=H(sid)).json()
     return s
 
 

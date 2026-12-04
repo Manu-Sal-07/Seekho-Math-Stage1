@@ -78,6 +78,29 @@ export function Chat({
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [session.messages.length, busy]);
+  const busyNow = useRef(false);
+  busyNow.current = busy;
+  useEffect(() => {
+    // the same page may be open on another device: pick up its replies while this one is tutoring
+    if (session.status !== "tutoring") return;
+    const pull = async () => {
+      if (document.hidden || busyNow.current) return;
+      try {
+        const s = await api.getSession(session.id);
+        setSession((cur) =>
+          s.messages.length > cur.messages.length ? s : cur,
+        );
+      } catch {
+        /* offline for a moment: try again next time */
+      }
+    };
+    const t = setInterval(() => void pull(), 3000);
+    document.addEventListener("visibilitychange", pull); // back on this tab: catch up at once
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", pull);
+    };
+  }, [session.id, session.status]);
   useEffect(() => {
     void canListen().then(setMicOk);
     return () => stopSpeaking();

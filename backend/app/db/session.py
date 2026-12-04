@@ -33,10 +33,16 @@ def get_engine() -> Engine:
 def _add_missing_columns(engine: Engine) -> None:
     """create_all never alters a table that exists, so an older database gets new columns here."""
     cols = {c["name"] for c in inspect(engine).get_columns("sessions")}
-    if "student_id" not in cols:
-        with engine.begin() as conn:
-            conn.execute(text("ALTER TABLE sessions ADD COLUMN student_id VARCHAR(36)"))
-            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_sessions_student_id ON sessions (student_id)"))
+    wanted = {
+        "student_id": "VARCHAR(36)",
+        "photo_sha": "VARCHAR(64)",
+        "boxes": "JSON",
+    }
+    with engine.begin() as conn:
+        for name, kind in wanted.items():
+            if name not in cols:
+                conn.execute(text(f"ALTER TABLE sessions ADD COLUMN {name} {kind}"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_sessions_student_id ON sessions (student_id)"))
 
 
 def get_db() -> Iterator[Session]:

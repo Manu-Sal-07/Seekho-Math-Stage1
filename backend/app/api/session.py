@@ -24,6 +24,8 @@ router = APIRouter(prefix="/api", tags=["session"])
 class StartRequest(BaseModel):
     question: str | None = Field(default=None, max_length=500)
     lines: list[str] = Field(min_length=1, max_length=40)
+    photo_sha: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    boxes: list[list[int] | None] | None = Field(default=None, max_length=40)
 
 
 class ReplyRequest(BaseModel):
@@ -45,6 +47,11 @@ class SessionView(BaseModel):
     messages: list[MessageOut]
     twin_problem: str | None = None
     lang: str = "en"
+    question: str | None = None
+    lines: list[str] = []
+    boxes: list[list[int] | None] | None = None
+    photo_sha: str | None = None
+    updated_at: str | None = None
 
 
 @lru_cache
@@ -72,7 +79,19 @@ def _view(s: TutorSession) -> SessionView:
         messages=[MessageOut(role=t.role, text=t.text, level=t.level, source=t.source) for t in s.turns],
         twin_problem=s.twin_problem,
         lang=s.private.get("lang", "en"),
+        question=s.question,
+        lines=s.lines,
+        boxes=s.boxes,
+        photo_sha=s.photo_sha,
+        updated_at=(s.turns[-1].created_at if s.turns else s.created_at).isoformat(),
     )
+
+
+def _owned(db: Session, session_id: str, student: str | None) -> None:
+    """A session that belongs to a student is only theirs. Anonymous ones stay open."""
+    s = db.get(TutorSession, session_id)
+    if s is not None and s.student_id and s.student_id != student:
+        raise HTTPException(404, "No such session.")
 
 
 @router.post("/session", response_model=SessionView)
@@ -90,6 +109,9 @@ async def start(
         service.start_session, db, checker, models, req.question, req.lines,
         valid_student_id(x_student_id),
     )
+    if req.photo_sha or req.boxes:
+        s.photo_sha, s.boxes = req.photo_sha, req.boxes
+        db.commit()
     return _view(s)
 
 
@@ -98,10 +120,12 @@ async def reply(
     session_id: str,
     req: ReplyRequest,
     idempotency_key: str | None = Header(default=None, max_length=64),
+    x_student_id: str | None = Header(default=None),
     db: Session = Depends(get_db),
     checker: service.Checker = Depends(get_checker),
     models: ModelRouter | None = Depends(get_router),
 ) -> SessionView:
+    _owned(db, session_id, valid_student_id(x_student_id))
     max_turns = get_settings().config["limits"]["max_turns_per_session"]
     try:
         s = await asyncio.to_thread(
@@ -121,7 +145,12 @@ async def reply(
 
 
 @router.get("/session/{session_id}", response_model=SessionView)
-def get_session(session_id: str, db: Session = Depends(get_db)) -> SessionView:
+def get_session(
+    session_id: str,
+    x_student_id: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+) -> SessionView:
+    _owned(db, session_id, valid_student_id(x_student_id))
     s = db.get(TutorSession, session_id)
     if s is None:
         raise HTTPException(404, "No such session.")

@@ -13,6 +13,7 @@ import zlib
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core.settings import get_settings
 from app.db.models import TutorSession
 from app.services.tutor.policy import TutorState
 from app.services.tutor.twin import make_twin
@@ -99,6 +100,16 @@ def build_notebook(db: Session, student_id: str) -> dict:
 
 
 def forget(db: Session, student_id: str) -> int:
+    shas = {
+        x
+        for x in db.scalars(
+            select(TutorSession.photo_sha).where(TutorSession.student_id == student_id)
+        )
+        if x
+    }
     res = db.execute(delete(TutorSession).where(TutorSession.student_id == student_id))
     db.commit()
+    for sha in shas:  # a photo goes too, unless some other session still uses it
+        if db.scalar(select(TutorSession.id).where(TutorSession.photo_sha == sha).limit(1)) is None:
+            (get_settings().storage_path / "photos" / f"{sha}.jpg").unlink(missing_ok=True)
     return res.rowcount or 0

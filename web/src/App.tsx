@@ -1,5 +1,7 @@
-import { useState } from "react";
-import type { ReadResponse, SessionView } from "./api/client";
+import { useEffect, useState } from "react";
+import { api, type ReadResponse, type SessionView } from "./api/client";
+import { adoptStudent } from "./student";
+import { Devices } from "./components/Devices";
 import { Chat } from "./components/Chat";
 import { Confirm } from "./components/Confirm";
 import { MathBar } from "./components/MathBar";
@@ -22,11 +24,43 @@ type Step =
 
 export default function App() {
   const [step, setStep] = useState<Step>({ name: "start" });
+  const [devices, setDevices] = useState(false);
+
+  // a link like /?link=123456 joins this device to the one that made the code
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get("link");
+    if (!code) return;
+    history.replaceState(null, "", "/");
+    api
+      .redeemCode(code.replace(/\D/g, ""))
+      .then((r) => {
+        adoptStudent(r.student_id);
+        location.reload();
+      })
+      .catch(() => setDevices(true));
+  }, []);
+
+  async function resume(id: string) {
+    const s = await api.getSession(id);
+    const photo = s.photo_sha
+      ? await api.photo(s.photo_sha).catch(() => null)
+      : null;
+    setStep({
+      name: "chat",
+      session: s,
+      question: s.question ?? "",
+      lines: s.lines,
+      photo,
+      boxes: s.boxes ?? s.lines.map(() => null),
+    });
+  }
+
   const current = step.name === "start" ? 0 : step.name === "confirm" ? 1 : 2;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-8 sm:px-6">
       <MathBar />
+      {devices && <Devices onClose={() => setDevices(false)} />}
       <header className="no-print flex items-center justify-between gap-4 py-4">
         <button
           type="button"
@@ -51,6 +85,8 @@ export default function App() {
         {step.name === "start" && (
           <Start
             onRead={(read, photo) => setStep({ name: "confirm", read, photo })}
+            onResume={resume}
+            onDevices={() => setDevices(true)}
           />
         )}
         {step.name === "mistakes" && (

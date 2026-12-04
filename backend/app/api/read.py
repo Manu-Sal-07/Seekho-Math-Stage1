@@ -19,6 +19,15 @@ def get_reader() -> Reader:
     return Reader(settings, ModelRouter(settings))
 
 
+def _keep_photo(settings, image) -> None:
+    """The cleaned JPEG (no EXIF), so the same page can be opened on another device."""
+    folder = settings.storage_path / "photos"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{image.sha256}.jpg"
+    if not path.exists():
+        path.write_bytes(image.data)
+
+
 @router.post("/read", response_model=ReadResponse)
 async def read_photo(file: UploadFile) -> ReadResponse:
     """Transcribe a photo of question + working. Stateless in P1 (sessions arrive in P3)."""
@@ -33,6 +42,7 @@ async def read_photo(file: UploadFile) -> ReadResponse:
         )
     except ImageRejected as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    _keep_photo(settings, image)
     try:
         return await get_reader().read(image)
     except ReaderUnavailable as exc:

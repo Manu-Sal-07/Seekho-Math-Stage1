@@ -26,6 +26,8 @@ class TutorSession(Base):
     private: Mapped[dict] = mapped_column(JSON, default=dict)  # never sent to the client
     twin_problem: Mapped[str | None] = mapped_column(Text, nullable=True)
     student_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    photo_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    boxes: Mapped[list | None] = mapped_column(JSON, nullable=True)  # one [ymin,xmin,ymax,xmax] per line
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     turns: Mapped[list[Turn]] = relationship(back_populates="session", order_by="Turn.idx")
@@ -49,3 +51,13 @@ class Turn(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     session: Mapped[TutorSession] = relationship(back_populates="turns")
+
+
+class LinkCode(Base):
+    """A short, single-use code that lets a second device join the same student (10 minutes)."""
+
+    __tablename__ = "link_codes"
+
+    code: Mapped[str] = mapped_column(String(8), primary_key=True)
+    student_id: Mapped[str] = mapped_column(String(36))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -1,11 +1,15 @@
-import { useState } from "react";
-import { api, type ReadResponse } from "../api/client";
+import { useEffect, useState } from "react";
+import { api, type ReadResponse, type RecentSession } from "../api/client";
 import { typedRead } from "../typed";
 import { Scan } from "./Scan";
 import { Scribble } from "./Scribble";
 import { Alert, Button } from "./ui";
 
-type Props = { onRead: (r: ReadResponse, photo: string | null) => void };
+type Props = {
+  onRead: (r: ReadResponse, photo: string | null) => void;
+  onResume: (id: string) => Promise<void>;
+  onDevices: () => void;
+};
 
 const EXAMPLES = [
   {
@@ -22,7 +26,20 @@ const EXAMPLES = [
   },
 ];
 
-export function Start({ onRead }: Props) {
+const LABEL = {
+  tutoring: "Carry on",
+  resolved: "Fixed",
+  needs_teacher: "Ask your teacher",
+} as const;
+
+export function Start({ onRead, onResume, onDevices }: Props) {
+  const [recent, setRecent] = useState<RecentSession[]>([]);
+  useEffect(() => {
+    api
+      .mySessions()
+      .then(setRecent)
+      .catch(() => setRecent([]));
+  }, []);
   const [mode, setMode] = useState<"photo" | "type">("photo");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -219,6 +236,54 @@ export function Start({ onRead }: Props) {
           </Button>
         </section>
       )}
+
+      {recent.length > 0 && (
+        <section aria-labelledby="recent" className="mt-2">
+          <h2 id="recent" className="text-sm font-semibold text-ink-soft">
+            Pick up where you left off
+          </h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {recent.slice(0, 4).map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className="flex min-h-12 w-full items-center justify-between gap-3 rounded-page border border-grid bg-sheet px-4 py-2 text-left hover:border-pen"
+                  onClick={() =>
+                    void onResume(r.id).catch((e: Error) => setError(e.message))
+                  }
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-hand text-lg">
+                      {r.question ?? "A page of working"}
+                    </span>
+                    <span className="block text-xs text-ink-soft">
+                      {new Intl.DateTimeFormat(undefined, {
+                        day: "numeric",
+                        month: "short",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      }).format(new Date(r.updated_at))}
+                    </span>
+                  </span>
+                  <span
+                    className={`shrink-0 text-sm font-semibold ${r.status === "tutoring" ? "text-pen" : "text-ink-soft"}`}
+                  >
+                    {LABEL[r.status]}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <button
+        type="button"
+        className="self-start min-h-11 text-sm font-medium text-pen underline"
+        onClick={onDevices}
+      >
+        Use on another device
+      </button>
 
       <section aria-labelledby="ex" className="mt-2">
         <h2 id="ex" className="text-sm font-semibold text-ink-soft">

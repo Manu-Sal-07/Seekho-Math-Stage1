@@ -19,6 +19,7 @@ export type ReadLine = {
 };
 
 export type ReadResponse = {
+  image_sha256?: string;
   question_text: string;
   lines: ReadLine[];
   warnings: string[];
@@ -47,6 +48,15 @@ export type MistakeGroup = {
   practice: string | null;
 };
 
+export type RecentSession = {
+  id: string;
+  question: string | null;
+  status: "tutoring" | "resolved" | "needs_teacher";
+  has_slip: boolean;
+  photo: boolean;
+  updated_at: string;
+};
+
 export type Notebook = {
   sessions: number;
   mistakes: number;
@@ -69,6 +79,11 @@ export type SessionView = {
   messages: Message[];
   twin_problem: string | null;
   lang: string;
+  question: string | null;
+  lines: string[];
+  boxes: (number[] | null)[] | null;
+  photo_sha: string | null;
+  updated_at: string | null;
 };
 
 export class ApiError extends Error {
@@ -113,14 +128,44 @@ export const api = {
       handle<ReadResponse>(r),
     );
   },
-  startSession: (question: string | null, lines: string[]) =>
-    fetch("/api/session", json({ question, lines }, who())).then((r) =>
+  startSession: (
+    question: string | null,
+    lines: string[],
+    photoSha?: string | null,
+    boxes?: (number[] | null)[] | null,
+  ) =>
+    fetch(
+      "/api/session",
+      json(
+        { question, lines, photo_sha: photoSha ?? null, boxes: boxes ?? null },
+        who(),
+      ),
+    ).then((r) => handle<SessionView>(r)),
+  getSession: (id: string) =>
+    fetch(`/api/session/${id}`, { headers: who() }).then((r) =>
       handle<SessionView>(r),
+    ),
+  mySessions: () =>
+    fetch("/api/me/sessions", { headers: who() }).then((r) =>
+      handle<RecentSession[]>(r),
+    ),
+  photo: async (sha: string) => {
+    const res = await fetch(`/api/me/photo/${sha}`, { headers: who() });
+    if (!res.ok) throw new Error("The photo is not available.");
+    return URL.createObjectURL(await res.blob());
+  },
+  makeCode: () =>
+    fetch("/api/me/link", { method: "POST", headers: who() }).then((r) =>
+      handle<{ code: string; expires_in: number }>(r),
+    ),
+  redeemCode: (code: string) =>
+    fetch("/api/me/link/redeem", json({ code }, who())).then((r) =>
+      handle<{ student_id: string }>(r),
     ),
   reply: (id: string, text: string, key: string) =>
     fetch(
       `/api/session/${id}/reply`,
-      json({ text }, { "Idempotency-Key": key }),
+      json({ text }, { "Idempotency-Key": key, ...who() }),
     ).then((r) => handle<SessionView>(r)),
   mistakes: () =>
     fetch("/api/me/mistakes", { headers: who() }).then((r) =>

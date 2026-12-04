@@ -7,8 +7,10 @@ the corrected step before level 5 or the final answer at any level.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 
@@ -16,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from app.providers.router import AllProvidersFailed, ModelRouter
 from app.services.reconcile import normalize_expr
+from app.services.tutor.contract import violations
 from app.services.tutor.lang import local_draft
 from app.services.tutor.policy import Move
 
@@ -111,6 +114,11 @@ def draft(
         if misconception and misconception.get("probe_question"):
             return misconception["probe_question"]
         return f"Try redoing just the step from {p} to line {n} slowly, one operation at a time."
+    if move.retry and move.attempt:
+        return (
+            f"You are getting closer. Put your new line {n} next to the corrected step "
+            "above and look at them slowly: where do they differ?"
+        )
     if move.retry:
         return (
             f"Let's make it concrete: write line {n} again, corrected, as a line of maths "
@@ -160,20 +168,69 @@ def render(
     )
     if router is None or move.action in ("resolve", "handover") or not router.candidates("tutor"):
         return base, "template"
-    prompt = f"<draft>{base}</draft>\n<student>{student_text[:300]}</student>"
-    future = _POOL.submit(
-        router.generate_json,
-        "tutor",
-        prompt=prompt,
-        schema=TutorText,
-        system=SYSTEM,
-        timeout_key="tutor",
+
+    # One shared clock for the whole turn: a student is waiting.
+    deadline = time.monotonic() + TUTOR_BUDGET_S
+    started = time.monotonic()
+    feedback: list[str] = []
+    for attempt in (0, 1):
+        remaining = deadline - time.monotonic()
+        if remaining < 0.8:
+            break
+        prompt = f"<draft>{base}</draft>\n<student>{student_text[:300]}</student>"
+        if feedback:
+            prompt += (
+                "\n<problem>Your previous rewrite broke these rules: "
+                + "; ".join(feedback)
+                + ". Rewrite the draft again without breaking them.</problem>"
+            )
+        future = _POOL.submit(
+            router.generate_json,
+            "tutor",
+            prompt=prompt,
+            schema=TutorText,
+            system=SYSTEM,
+            timeout_key="tutor",
+        )
+        try:
+            out, cand = future.result(timeout=remaining)
+        except (AllProvidersFailed, FutureTimeout):
+            _trace(move, "template", ["no model answered in time"], started, base, "")
+            return base, "template"
+        bad = violations(
+            out.message,
+            draft=base,
+            student_text=student_text,
+            lang=lang,
+            action=move.action,
+            line_numbers=(break_line, prev_line),
+        )
+        if leaks(out.message, secrets, allow_step=move.reveals_step, step=correct_step):
+            bad.append("it gives away more than the draft does")
+        if not bad:
+            label = cand.label + ("+retry" if attempt else "")
+            _trace(move, label, [], started, base, out.message)
+            return out.message, label
+        log.warning("tutor message broke the contract (%s): %s", "; ".join(bad), out.message)
+        _trace(move, cand.label, bad, started, base, out.message)
+        feedback = bad
+    return base, "template"
+
+
+def _trace(move: Move, source: str, bad: list[str], started: float, base: str, message: str) -> None:
+    """One structured line per tutor turn, so odd behaviour can be explained afterwards."""
+    log.info(
+        "tutor_trace %s",
+        json.dumps(
+            {
+                "action": move.action,
+                "level": move.level,
+                "source": source,
+                "violations": bad,
+                "ms": round((time.monotonic() - started) * 1000),
+                "draft": base,
+                "message": message,
+            },
+            ensure_ascii=False,
+        ),
     )
-    try:
-        out, cand = future.result(timeout=TUTOR_BUDGET_S)
-    except (AllProvidersFailed, FutureTimeout):
-        return base, "template"
-    if leaks(out.message, secrets, allow_step=move.reveals_step, step=correct_step):
-        log.warning("tutor message rejected by leak guard; using template")
-        return base, "template"
-    return out.message, cand.label

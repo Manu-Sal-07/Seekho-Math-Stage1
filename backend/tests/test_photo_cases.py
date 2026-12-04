@@ -40,4 +40,3 @@ def test_after_the_step_is_shown_the_tutor_asks_for_the_line():
     st = TutorState(break_line=5, kind="not_equivalent", level=5)
     first = next_move(st, "other")
     assert first.reveals_step and first.retry and st.status == "tutoring"
-    assert next_move(st, "other").action == "handover"

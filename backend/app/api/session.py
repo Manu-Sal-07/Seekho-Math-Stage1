@@ -33,6 +33,7 @@ class MessageOut(BaseModel):
     role: str
     text: str
     level: int | None = None
+    source: str | None = None  # 'template' or the model that worded it
 
 
 class SessionView(BaseModel):
@@ -67,7 +68,7 @@ def _view(s: TutorSession) -> SessionView:
         status=st.status,
         break_line=st.break_line or None,
         level=st.level if st.break_line else None,
-        messages=[MessageOut(role=t.role, text=t.text, level=t.level) for t in s.turns],
+        messages=[MessageOut(role=t.role, text=t.text, level=t.level, source=t.source) for t in s.turns],
         twin_problem=s.twin_problem,
         lang=s.private.get("lang", "en"),
     )

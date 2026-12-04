@@ -24,13 +24,40 @@ LINES = ["5x - 7 = 2x + 8", "5x - 2x = 8 - 7", "3x = 1", "x = 1/3"]
 # ---- policy
 
 
-def test_levels_escalate_one_at_a_time_and_cap_at_five_then_hand_over():
+def test_levels_escalate_one_at_a_time_and_cap_at_five():
     st = TutorState(break_line=2, kind="not_equivalent")
     levels = [next_move(st, "attempt_wrong").level for _ in range(4)]
     assert levels == [2, 3, 4, 5]
-    assert next_move(st, "attempt_wrong").action == "hint"  # first failure at 5: try again
-    assert next_move(st, "attempt_wrong").action == "handover"
+    assert next_move(st, "attempt_wrong").action == "hint"  # still trying: stay and help
+
+
+def test_a_student_who_keeps_trying_is_not_handed_over_early_but_not_kept_forever():
+    st = TutorState(break_line=2, kind="not_equivalent")
+    for _ in range(4):
+        next_move(st, "attempt_wrong")
+    moves = [next_move(st, "attempt_wrong") for _ in range(7)]
+    assert all(m.action == "hint" and m.attempt for m in moves)
+    assert next_move(st, "attempt_wrong").action == "handover"  # the 8th reply since the step
     assert st.status == "needs_teacher"
+
+
+def test_three_replies_in_a_row_with_nothing_new_hand_over():
+    st = TutorState(break_line=2, kind="x")
+    for _ in range(4):
+        next_move(st, "stuck")
+    assert next_move(st, "stuck").action == "hint"
+    assert next_move(st, "stuck").action == "hint"
+    assert next_move(st, "stuck").action == "handover"
+
+
+def test_explaining_in_words_resets_the_run():
+    st = TutorState(break_line=2, kind="x")
+    for _ in range(4):
+        next_move(st, "stuck")
+    next_move(st, "stuck")
+    next_move(st, "stuck")
+    assert next_move(st, "explains").action == "hint"
+    assert next_move(st, "stuck").action == "hint"
 
 
 def test_only_level_five_may_reveal_the_step():
@@ -58,7 +85,7 @@ def test_resolution_ends_tutoring():
         ("3x = 1", False, "attempt_wrong"),
         ("just tell me the answer", None, "asks_answer"),
         ("mujhe samajh nahi aaya", None, "stuck"),
-        ("I think I moved it wrongly", None, "other"),
+        ("I think I moved it wrongly", None, "explains"),
     ],
 )
 def test_reply_classification(text, attempt, expected):
@@ -199,9 +226,9 @@ def test_level_five_shows_the_step_but_not_the_final_answer(client):
     assert "3x = 15" in last and "x = 5" not in last
 
 
-def test_two_failures_at_level_five_hand_over_to_a_teacher(client):
+def test_stalling_at_level_five_hands_over_to_a_teacher(client):
     sid = client.post("/api/session", json={"question": Q, "lines": LINES}).json()["id"]
-    for _ in range(6):
+    for _ in range(7):
         r = client.post(f"/api/session/{sid}/reply", json={"text": "no idea"}).json()
     assert r["status"] == "needs_teacher"
 

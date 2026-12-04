@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { api, type SessionView } from "../api/client";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { api, type ReadResponse, type SessionView } from "../api/client";
 import {
   canListen,
   canSpeak,
   listen,
+  onSpeakingChange,
   speak,
+  speakingText,
   stopSpeaking,
   type Listener,
 } from "../voice";
 import { Notebook } from "./Notebook";
+import { TwinWork } from "./TwinWork";
 import { hasBox, PhotoStage } from "./PhotoStage";
 import { Alert, Button, HelpMeter } from "./ui";
 
@@ -19,6 +22,7 @@ type Props = {
   photo: string | null;
   boxes: (number[] | null)[];
   onRestart: () => void;
+  onPractice: (read: ReadResponse, photo: string | null) => void;
 };
 
 export function Chat({
@@ -28,6 +32,7 @@ export function Chat({
   photo,
   boxes,
   onRestart,
+  onPractice,
 }: Props) {
   const [session, setSession] = useState(initial);
   const [text, setText] = useState("");
@@ -38,6 +43,7 @@ export function Chat({
   const [readAloud, setReadAloud] = useState(false);
   const [typedView, setTypedView] = useState(false);
   const [practice, setPractice] = useState(false); // the student said yes to an extra problem
+  const speaking = useSyncExternalStore(onSpeakingChange, speakingText);
   const listener = useRef<Listener | null>(null);
   const end = useRef<HTMLDivElement>(null);
   // One key per message the student sends; a retry of the same message reuses it.
@@ -70,7 +76,8 @@ export function Chat({
     return () => stopSpeaking();
   }, []);
   useEffect(() => {
-    if (readAloud && lastTutor) void speak(lastTutor.text, session.lang);
+    if (readAloud && lastTutor && speakingText() !== lastTutor.text)
+      void speak(lastTutor.text, session.lang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readAloud, lastTutor?.text]);
 
@@ -117,56 +124,76 @@ export function Chat({
 
   const messages = (glass: boolean) => (
     <ul
-      className={`flex flex-col gap-2.5 ${glass ? "max-h-[34vh] overflow-y-auto pr-1" : ""}`}
+      className={`flex flex-col gap-2 ${glass ? "max-h-[32vh] overflow-y-auto overscroll-contain pr-0.5" : ""}`}
       aria-live="polite"
       aria-label="Conversation"
     >
-      {session.messages.map((m, i) => (
-        <li
-          key={i}
-          className={
-            m.role === "tutor"
-              ? `max-w-[94%] self-start rounded-2xl rounded-tl-md px-3.5 py-2.5 ${
-                  glass
-                    ? "border border-white/70 bg-white/60 text-[15px] leading-snug"
-                    : "border border-grid bg-sheet px-4 py-3"
-                }`
-              : `max-w-[88%] self-end rounded-2xl rounded-br-md bg-pen-wash/90 px-3.5 py-2 font-hand text-xl`
-          }
-        >
-          {m.text}
-          {m.role === "tutor" && canSpeak() && (
-            <button
-              type="button"
-              aria-label="Read this aloud"
-              className="ml-1.5 inline-grid size-7 place-items-center rounded-full align-middle text-pen hover:bg-pen-wash"
-              onClick={() => void speak(m.text, session.lang)}
-            >
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
+      {session.messages.map((m, i) => {
+        const isTutor = m.role === "tutor";
+        const playing = speaking === m.text;
+        return (
+          <li
+            key={i}
+            className={
+              isTutor
+                ? glass
+                  ? "max-w-[92%] self-start rounded-[20px] rounded-bl-md border border-white/70 bg-white/65 px-3.5 py-2.5 text-[15px] leading-snug shadow-sm"
+                  : "max-w-[92%] self-start rounded-2xl rounded-tl-md border border-grid bg-sheet px-4 py-3"
+                : glass
+                  ? "max-w-[86%] self-end rounded-[20px] rounded-br-md bg-pen px-3.5 py-2 font-hand text-xl text-white shadow-sm"
+                  : "max-w-[85%] self-end rounded-2xl rounded-br-md bg-pen-wash px-4 py-2.5 font-hand text-xl"
+            }
+          >
+            {m.text}
+            {isTutor && canSpeak() && (
+              <button
+                type="button"
+                aria-label={playing ? "Stop reading" : "Read this aloud"}
+                aria-pressed={playing}
+                className={`ml-1.5 inline-grid size-7 place-items-center rounded-full align-middle transition-colors ${
+                  playing ? "bg-pen text-white" : "text-pen hover:bg-pen-wash"
+                }`}
+                onClick={() => void speak(m.text, session.lang)}
               >
-                <path d="M4 10v4h3l5 4V6L7 10H4Z" fill="currentColor" />
-                <path
-                  d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          )}
-        </li>
-      ))}
+                {playing ? (
+                  <span
+                    className="size-2.5 rounded-[3px] bg-current"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 10v4h3l5 4V6L7 10H4Z" fill="currentColor" />
+                    <path
+                      d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
+              </button>
+            )}
+          </li>
+        );
+      })}
       {busy && (
         <li
-          className="self-start rounded-2xl bg-white/60 px-3.5 py-2 text-sm text-ink-soft"
-          aria-live="polite"
+          className="flex w-fit items-center gap-1 self-start rounded-[20px] rounded-bl-md bg-white/65 px-4 py-3"
+          aria-label="Tutor is thinking"
         >
-          Thinking…
+          {[0, 1, 2].map((n) => (
+            <span
+              key={n}
+              className="size-1.5 animate-pulse rounded-full bg-ink-soft"
+              style={{ animationDelay: `${n * 160}ms` }}
+            />
+          ))}
         </li>
       )}
       <div ref={end} />
@@ -178,7 +205,7 @@ export function Chat({
       <div className="flex flex-col gap-1.5">
         {error && <Alert kind="error">{error}</Alert>}
         <form
-          className="flex gap-2"
+          className={`flex items-center gap-1.5 ${glass ? "rounded-full border border-white/70 bg-white/60 p-1 shadow-inner" : ""}`}
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -186,8 +213,10 @@ export function Chat({
         >
           <input
             aria-label="Your reply"
-            className={`min-h-11 min-w-0 flex-1 rounded-xl border px-3 font-hand text-xl ${
-              glass ? "border-white/80 bg-white/75" : "border-grid bg-sheet"
+            className={`min-h-11 min-w-0 flex-1 px-3 font-hand text-xl outline-offset-4 ${
+              glass
+                ? "rounded-full bg-transparent"
+                : "rounded-xl border border-grid bg-sheet"
             }`}
             value={text}
             maxLength={300}
@@ -200,10 +229,10 @@ export function Chat({
               aria-label={listening ? "Stop recording" : "Speak your reply"}
               aria-pressed={listening}
               onClick={() => void toggleMic()}
-              className={`grid size-11 shrink-0 place-items-center rounded-xl border transition-colors ${
+              className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors ${
                 listening
-                  ? "border-mark bg-mark-wash text-mark"
-                  : "border-white/80 bg-white/75 text-pen hover:bg-white"
+                  ? "bg-mark-wash text-mark"
+                  : "text-pen hover:bg-white/80"
               }`}
             >
               {listening ? (
@@ -238,16 +267,31 @@ export function Chat({
               )}
             </button>
           )}
-          <Button
+          <button
             type="submit"
-            className="!min-h-11"
+            aria-label="Send"
             disabled={busy || !text.trim()}
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-pen text-white shadow-sm transition-opacity hover:bg-pen-dark disabled:opacity-35"
           >
-            {busy ? "…" : "Send"}
-          </Button>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 19V5M5.5 11.5 12 5l6.5 6.5"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
         </form>
         {canSpeak() && (
-          <label className="flex w-fit items-center gap-2 text-xs text-ink-soft">
+          <label className="flex w-fit items-center gap-2 pl-2 text-xs text-ink-soft">
             <input
               type="checkbox"
               className="size-4 accent-pen"
@@ -267,18 +311,24 @@ export function Chat({
     <>
       {session.twin_problem && session.break_line !== null && (
         <section
-          className="rounded-2xl border border-hi bg-hi-wash/90 p-3"
+          className="rounded-[20px] border border-hi/80 bg-hi-wash/85 p-3.5"
           aria-label="Next problem"
         >
           <p className="font-semibold">Now you try one</p>
-          <p className="text-sm text-ink-soft">Same idea, different numbers.</p>
+          <p className="text-sm text-ink-soft">
+            Same idea, different numbers. Show me your working to see if it has
+            clicked.
+          </p>
           <p className="mt-1.5 font-hand text-2xl">{session.twin_problem}</p>
+          {session.status === "resolved" && (
+            <TwinWork question={session.twin_problem} onWork={onPractice} />
+          )}
         </section>
       )}
 
       {allClear && session.twin_problem && (
         <section
-          className="rounded-2xl border border-tick/50 bg-tick-wash/90 p-3"
+          className="rounded-[20px] border border-tick/50 bg-tick-wash/85 p-3.5"
           aria-label="Extra practice"
         >
           {practice ? (
@@ -287,6 +337,7 @@ export function Chat({
               <p className="mt-1.5 font-hand text-2xl">
                 {session.twin_problem}
               </p>
+              <TwinWork question={session.twin_problem} onWork={onPractice} />
             </>
           ) : (
             <>

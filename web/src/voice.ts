@@ -21,32 +21,70 @@ export async function serverVoiceAvailable(): Promise<boolean> {
 }
 
 // ---- reading hints aloud
+// One voice at a time. `ticket` makes a slow request that was superseded (or stopped) drop its audio,
+// and pressing the same button again while it is playing stops it instead of stacking a second voice.
 let current: HTMLAudioElement | null = null;
+let ticket = 0;
+let playing: string | null = null;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((f) => f());
+
+export const speakingText = () => playing;
+export function onSpeakingChange(f: () => void) {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+}
 
 export function stopSpeaking() {
+  ticket++;
   current?.pause();
   current = null;
   window.speechSynthesis?.cancel();
+  playing = null;
+  notify();
 }
 
 export async function speak(text: string, lang: string): Promise<void> {
+  if (playing === text) {
+    stopSpeaking(); // second press on the same message = stop
+    return;
+  }
   stopSpeaking();
+  const mine = ++ticket;
+  playing = text;
+  notify();
+  const done = () => {
+    if (ticket === mine) {
+      playing = null;
+      notify();
+    }
+  };
   if (await serverVoiceAvailable()) {
     try {
-      const url = URL.createObjectURL(await api.speak(text, lang));
+      const blob = await api.speak(text, lang);
+      if (ticket !== mine) return; // stopped or replaced while the audio was being made
+      const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       current = audio;
-      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        done();
+      };
       await audio.play();
       return;
     } catch {
+      if (ticket !== mine) return;
       /* fall through to the browser voice */
     }
   }
   if ("speechSynthesis" in window) {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = BCP47[lang] ?? "en-IN";
+    u.onend = done;
+    u.onerror = done;
     window.speechSynthesis.speak(u);
+  } else {
+    done();
   }
 }
 

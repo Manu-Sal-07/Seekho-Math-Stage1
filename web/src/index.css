@@ -90,3 +90,54 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Liquid glass: a frosted, slightly saturated pane with a bright rim and a soft specular sheen. */
+.glass {
+  isolation: isolate;
+  background: rgba(255, 255, 255, 0.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 12px 44px rgba(8, 16, 36, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+}
+.glass:not(.fixed):not(.absolute):not(.sticky) {
+  position: relative; /* anchors the sheen; never overrides a utility that positions the pane */
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.6),
+    rgba(255, 255, 255, 0) 42%
+  );
+}
+.glass-dark {
+  background: rgba(12, 18, 28, 0.42);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.glass-dark::before {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0) 45%
+  );
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .glass {
+    background: rgba(252, 254, 252, 0.94);
+  }
+  .glass-dark {
+    background: rgba(12, 18, 28, 0.92);
+  }
+}

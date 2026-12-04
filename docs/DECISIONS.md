@@ -29,3 +29,9 @@ Short answers to "why did you do it that way?", one per decision.
 - With a photo, tutoring is full screen on the student's page. One frosted-glass panel pinned under the broken line holds the whole conversation and the reply box, so the student answers where the mistake is and can still read the lines behind it. It can be hidden with the chevron. Typed input keeps the notebook view.
 - The verifier now reads `±` (also written `+\-`, `+/-`) as two roots, and confirms quadratic-formula setup lines (given a, b, c; the formula itself) without accusing: a mismatch there stays "unverifiable". Correct working now ends with "Everything is correct" and an optional practice problem of the same shape (code-generated, rational roots, "by formula" wording kept).
 - Checked the L1 to L5 ladder and the teacher hand-over end to end on a generated page. At that moment the free Gemini quota was exhausted, so every tutor line came from the offline templates (source `template`); model-worded hints were not exercised.
+
+## Liquid-glass stage, one voice at a time, practice problems by photo
+
+- The photo stage is centred on a blurred copy of the page. The tutor is one frosted-glass panel (blur, saturation, bright rim, soft sheen), with iMessage-style bubbles and a round send button. A floating pill holds the hint level and the exits.
+- Read-aloud plays one voice at a time. Pressing the same message again stops it; a slow request that was replaced by a newer press drops its audio, so presses can never stack.
+- A practice ("twin") problem can be answered with a photo or typed lines. Both go through the same read, confirm, verify and tutor path, with the practice problem as the question, so a student who gets it right sees "Everything is correct" and one who does not gets the same hints.

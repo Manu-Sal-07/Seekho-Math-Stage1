@@ -65,6 +65,9 @@ export default function App() {
             photo={step.photo}
             boxes={step.boxes}
             onRestart={() => setStep({ name: "start" })}
+            onPractice={(read, photo) =>
+              setStep({ name: "confirm", read, photo })
+            }
           />
         )}
       </main>

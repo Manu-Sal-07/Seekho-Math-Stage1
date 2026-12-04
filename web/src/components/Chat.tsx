@@ -24,6 +24,7 @@ type Props = {
   photo: string | null;
   boxes: (number[] | null)[];
   onRestart: () => void;
+  onMistakes: () => void;
   onPractice: (read: ReadResponse, photo: string | null) => void;
 };
 
@@ -34,6 +35,7 @@ export function Chat({
   photo,
   boxes,
   onRestart,
+  onMistakes,
   onPractice,
 }: Props) {
   const [session, setSession] = useState(initial);
@@ -456,6 +458,16 @@ export function Chat({
           Show your notebook to your teacher, starting at line{" "}
           {session.break_line}. You already found where it changes.
         </Alert>
+      )}
+
+      {session.status !== "tutoring" && session.break_line !== null && (
+        <button
+          type="button"
+          className="self-start min-h-11 text-sm font-medium text-pen underline"
+          onClick={onMistakes}
+        >
+          Saved to My mistakes. See my revision sheet
+        </button>
       )}
 
       {!glass && error && !open && <Alert kind="error">{error}</Alert>}

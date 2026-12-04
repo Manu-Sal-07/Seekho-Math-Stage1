@@ -65,10 +65,11 @@ def start_session(
     router: ModelRouter | None,
     question: str | None,
     lines: list[str],
+    student_id: str | None = None,
 ) -> tuple[TutorSession, dict]:
     result = checker.run({"question": question, "lines": lines, "want_private": True})
     brk = result.get("first_break")
-    s = TutorSession(question=question, lines=lines, state={}, private={})
+    s = TutorSession(question=question, lines=lines, state={}, private={}, student_id=student_id)
     if brk is None:
         s.state = TutorState(break_line=0, kind="none", status="resolved").to_json()
         db.add(s)

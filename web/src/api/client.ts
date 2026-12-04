@@ -1,3 +1,4 @@
+import { studentId } from "../student";
 export type Health = {
   status: string;
   providers_configured: Record<string, boolean>;
@@ -22,6 +23,36 @@ export type ReadResponse = {
   lines: ReadLine[];
   warnings: string[];
   readers: { primary: string; secondary: string | null; notes: string[] };
+};
+
+export type MistakeExample = {
+  question: string | null;
+  wrote: string | null;
+  fixed: string | null;
+  outcome: "alone" | "hints" | "teacher" | "open";
+  outcome_label: string;
+  when: string;
+};
+
+export type MistakeGroup = {
+  id: string;
+  name: string;
+  belief: string | null;
+  rule: string;
+  check: string | null;
+  tip: string;
+  count: number;
+  last_seen: string | null;
+  examples: MistakeExample[];
+  practice: string | null;
+};
+
+export type Notebook = {
+  sessions: number;
+  mistakes: number;
+  fixed_alone: number;
+  groups: MistakeGroup[];
+  checklist: string[];
 };
 
 export type Message = {
@@ -71,6 +102,8 @@ const json = (
   body: JSON.stringify(body),
 });
 
+const who = () => ({ "X-Student-Id": studentId() });
+
 export const api = {
   health: () => fetch("/api/health").then((r) => handle<Health>(r)),
   read: (file: File) => {
@@ -81,7 +114,7 @@ export const api = {
     );
   },
   startSession: (question: string | null, lines: string[]) =>
-    fetch("/api/session", json({ question, lines })).then((r) =>
+    fetch("/api/session", json({ question, lines }, who())).then((r) =>
       handle<SessionView>(r),
     ),
   reply: (id: string, text: string, key: string) =>
@@ -89,6 +122,14 @@ export const api = {
       `/api/session/${id}/reply`,
       json({ text }, { "Idempotency-Key": key }),
     ).then((r) => handle<SessionView>(r)),
+  mistakes: () =>
+    fetch("/api/me/mistakes", { headers: who() }).then((r) =>
+      handle<Notebook>(r),
+    ),
+  forgetMe: () =>
+    fetch("/api/me", { method: "DELETE", headers: who() }).then((r) =>
+      handle<{ deleted: number }>(r),
+    ),
   transcribe: (audio: Blob) => {
     const form = new FormData();
     form.append("file", audio, "speech.webm");

@@ -13,6 +13,7 @@ from app.core.settings import get_settings
 from app.db.models import TutorSession
 from app.db.session import get_db
 from app.providers.router import ModelRouter
+from app.services.revision import valid_student_id
 from app.services.tutor import service
 from app.services.tutor.policy import TutorState
 from app.services.verifier.sandbox import SandboxError, SandboxTimeout
@@ -77,6 +78,7 @@ def _view(s: TutorSession) -> SessionView:
 @router.post("/session", response_model=SessionView)
 async def start(
     req: StartRequest,
+    x_student_id: str | None = Header(default=None),
     db: Session = Depends(get_db),
     checker: service.Checker = Depends(get_checker),
     models: ModelRouter | None = Depends(get_router),
@@ -85,7 +87,8 @@ async def start(
     if any(len(x) > limit for x in req.lines):
         raise HTTPException(422, "A line is too long.")
     s, _ = await asyncio.to_thread(
-        service.start_session, db, checker, models, req.question, req.lines
+        service.start_session, db, checker, models, req.question, req.lines,
+        valid_student_id(x_student_id),
     )
     return _view(s)
 

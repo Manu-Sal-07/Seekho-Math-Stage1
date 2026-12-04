@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.settings import get_settings
@@ -26,7 +26,17 @@ def get_engine() -> Engine:
             cur.close()
 
     Base.metadata.create_all(engine)
+    _add_missing_columns(engine)
     return engine
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    """create_all never alters a table that exists, so an older database gets new columns here."""
+    cols = {c["name"] for c in inspect(engine).get_columns("sessions")}
+    if "student_id" not in cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE sessions ADD COLUMN student_id VARCHAR(36)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_sessions_student_id ON sessions (student_id)"))
 
 
 def get_db() -> Iterator[Session]:

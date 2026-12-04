@@ -25,6 +25,7 @@ class TutorSession(Base):
     state: Mapped[dict] = mapped_column(JSON)  # TutorState
     private: Mapped[dict] = mapped_column(JSON, default=dict)  # never sent to the client
     twin_problem: Mapped[str | None] = mapped_column(Text, nullable=True)
+    student_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     turns: Mapped[list[Turn]] = relationship(back_populates="session", order_by="Turn.idx")

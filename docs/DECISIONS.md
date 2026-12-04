@@ -58,3 +58,11 @@ Short answers to "why did you do it that way?", one per decision.
 - **Replay eval** (`eval/tutor_eval.py`): five scripted conversations against a running API, scoring every message with the same contract, plus conversation-level checks (level never drops, only level 5 shows the step, the answer is never given, a fixed line resolves and offers practice, a persistent student is not dropped early, a stalled one is handed over).
 - **Hand-over after level 5.** It used to be two failed replies. A student who writes a new line or explains their thinking is progressing, so only three replies in a row with nothing new, or eight replies after the step was shown, hand over to the teacher. After the step is shown the tutor asks the student to write the corrected line, because a verified line is what unlocks the practice problem.
 - **Known over-strictness.** The older leak guard rejects a model message that repeats the template's own worked example when it happens to contain the answer (x + 2 = 5, x = 5 + 2). It falls back to the template, which is safe but plainer.
+
+## Mistake notebook and revision sheet
+
+- **No accounts.** The student is a random UUID kept in the browser (`localStorage`) and sent as `X-Student-Id`. Nothing personal is collected, which matters for school-age users, and "delete my history" removes every session for that id. The cost: clearing the browser or changing phone loses the history. A recovery code is the planned fix; a login would be the heavier one.
+- **Built from what is already stored.** No new log. A session's state already holds the broken line, the mistake type and how it ended, so the notebook is a query, grouped by mistake type.
+- **Never shows the answer early.** The corrected step appears in the sheet only once a session has ended (fixed, or handed to a teacher), not while the student is still working on it.
+- **No model in the content.** The rule, quick check and exam tip for each mistake type are hand-written in `misconceptions.json`; practice problems come from the same generators the tutor uses. A revision sheet cannot teach something wrong.
+- **Schema change.** `sessions.student_id` is added to an existing database on start-up (`create_all` never alters a table).

@@ -26,76 +26,76 @@
 <path d="M780,393 H850 V141 H878" stroke="#16a34a" stroke-width="2.4" fill="none"  marker-end="url(#ag)"/>
 <path d="M600,393 H502" stroke="#16a34a" stroke-width="2.4" fill="none"  marker-end="url(#ag)"/>
 <path d="M320,393 H222" stroke="#16a34a" stroke-width="2.4" fill="none"  marker-end="url(#ag)"/>
-<g filter="url(#sh)"><rect x="40" y="104" width="180" height="74" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/></g>
+<g filter="url(#sh)"><rect x="40" y="104" width="180" height="74" rx="16" fill="#dbeafe" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/><rect x="208" y="130" width="4" height="22" rx="2" fill="#2563eb"/></g>
 <circle cx="54" cy="119" r="10" fill="#2563eb"/><text x="54" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">1</text>
 <text x="70" y="123" font-size="13.5" font-weight="700" fill="#0f172a">Photo, type or voice</text>
 <text x="52" y="141" font-size="10" font-weight="700" fill="#2563eb">STUDENT</text>
-<text x="52" y="157" font-size="11" fill="#334155">in: notebook page</text>
+<text x="52" y="158" font-size="11" fill="#334155">in: notebook page</text>
 <text x="52" y="171" font-size="11" font-weight="600" fill="#0f172a">out: image + question</text>
-<g filter="url(#sh)"><rect x="320" y="104" width="180" height="74" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/></g>
+<g filter="url(#sh)"><polygon points="320,104 478,104 500,126 500,178 320,178" fill="#dbeafe" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/><polygon points="478,104 478,126 500,126" fill="#fff" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/></g>
 <circle cx="334" cy="119" r="10" fill="#2563eb"/><text x="334" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">4</text>
 <text x="350" y="123" font-size="13.5" font-weight="700" fill="#0f172a">Confirm what was read</text>
 <text x="332" y="141" font-size="10" font-weight="700" fill="#2563eb">STUDENT</text>
-<text x="332" y="157" font-size="11" fill="#334155">in: lines + boxes</text>
+<text x="332" y="158" font-size="11" fill="#334155">in: lines + boxes</text>
 <text x="332" y="171" font-size="11" font-weight="600" fill="#0f172a">out: approved lines</text>
-<g filter="url(#sh)"><rect x="600" y="104" width="180" height="74" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/></g>
-<circle cx="614" cy="119" r="10" fill="#2563eb"/><text x="614" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">8</text>
-<text x="630" y="123" font-size="13.5" font-weight="700" fill="#0f172a">Tutor chat</text>
-<text x="612" y="141" font-size="10" font-weight="700" fill="#2563eb">STUDENT</text>
-<text x="612" y="157" font-size="11" fill="#334155">in: hint (read aloud)</text>
+<g filter="url(#sh)"><rect x="600" y="104" width="180" height="74" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/><line x1="600" y1="119" x2="780" y2="119" stroke="#2563eb" stroke-width="2"/><circle cx="740" cy="111.5" r="2.8" fill="#2563eb"/><circle cx="752" cy="111.5" r="2.8" fill="#2563eb"/><circle cx="764" cy="111.5" r="2.8" fill="#2563eb"/></g>
+<circle cx="614" cy="129" r="10" fill="#2563eb"/><text x="614" y="133" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">8</text>
+<text x="630" y="133" font-size="13.5" font-weight="700" fill="#0f172a">Tutor chat</text>
+<text x="612" y="147" font-size="10" font-weight="700" fill="#2563eb">STUDENT</text>
+<text x="612" y="158" font-size="11" fill="#334155">in: hint (read aloud)</text>
 <text x="612" y="171" font-size="11" font-weight="600" fill="#0f172a">out: reply: text, voice, photo</text>
-<g filter="url(#sh)"><rect x="880" y="104" width="180" height="74" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/></g>
-<circle cx="894" cy="119" r="10" fill="#2563eb"/><text x="894" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">10</text>
-<text x="910" y="123" font-size="13.5" font-weight="700" fill="#0f172a">Practice + My mistakes</text>
-<text x="892" y="141" font-size="10" font-weight="700" fill="#2563eb">STUDENT</text>
-<text x="892" y="157" font-size="11" fill="#334155">in: fixed line</text>
+<g filter="url(#sh)"><rect x="880" y="104" width="180" height="74" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/><circle cx="902" cy="106" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"/><circle cx="924" cy="106" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"/><circle cx="946" cy="106" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"/><circle cx="968" cy="106" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"/><circle cx="990" cy="106" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"/><circle cx="1012" cy="106" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"/><circle cx="1034" cy="106" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"/></g>
+<circle cx="894" cy="124" r="10" fill="#2563eb"/><text x="894" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">10</text>
+<text x="910" y="128" font-size="13.5" font-weight="700" fill="#0f172a">Practice + My mistakes</text>
+<text x="892" y="142" font-size="10" font-weight="700" fill="#2563eb">STUDENT</text>
+<text x="892" y="158" font-size="11" fill="#334155">in: fixed line</text>
 <text x="892" y="171" font-size="11" font-weight="600" fill="#0f172a">out: new problem, same trap</text>
-<g filter="url(#sh)"><rect x="40" y="262" width="180" height="74" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/></g>
-<circle cx="54" cy="277" r="10" fill="#16a34a"/><text x="54" y="281" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">2</text>
-<text x="70" y="281" font-size="13.5" font-weight="700" fill="#0f172a">Image service</text>
-<text x="52" y="299" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
-<text x="52" y="315" font-size="11" fill="#334155">in: photo</text>
-<text x="52" y="329" font-size="11" font-weight="600" fill="#0f172a">out: clean JPEG, no EXIF</text>
-<g filter="url(#sh)"><rect x="320" y="262" width="180" height="74" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/></g>
-<circle cx="334" cy="277" r="10" fill="#7c3aed"/><text x="334" y="281" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">3</text>
-<text x="350" y="281" font-size="13.5" font-weight="700" fill="#0f172a">Reader</text>
-<text x="332" y="299" font-size="10" font-weight="700" fill="#7c3aed">AI · vision model</text>
-<text x="332" y="315" font-size="11" fill="#334155">in: clean image</text>
-<text x="332" y="329" font-size="11" font-weight="600" fill="#0f172a">out: lines + boxes</text>
-<g filter="url(#sh)"><rect x="600" y="262" width="180" height="74" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/></g>
-<circle cx="614" cy="277" r="10" fill="#16a34a"/><text x="614" y="281" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">5</text>
-<text x="630" y="281" font-size="13.5" font-weight="700" fill="#0f172a">Verifier (SymPy)</text>
-<text x="612" y="299" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
-<text x="612" y="315" font-size="11" fill="#334155">in: approved lines</text>
-<text x="612" y="329" font-size="11" font-weight="600" fill="#0f172a">out: first broken line</text>
-<g filter="url(#sh)"><rect x="880" y="262" width="180" height="74" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/></g>
-<circle cx="894" cy="277" r="10" fill="#16a34a"/><text x="894" y="281" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">6</text>
-<text x="910" y="281" font-size="13.5" font-weight="700" fill="#0f172a">Hint policy</text>
-<text x="892" y="299" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
-<text x="892" y="315" font-size="11" fill="#334155">in: break + how stuck</text>
-<text x="892" y="329" font-size="11" font-weight="600" fill="#0f172a">out: level L1 to L5</text>
-<g filter="url(#sh)"><rect x="880" y="356" width="180" height="74" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/></g>
+<g filter="url(#sh)"><polygon points="40,262 220,262 204,336 56,336" fill="#dcfce7" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/></g>
+<circle cx="66" cy="277" r="10" fill="#16a34a"/><text x="66" y="281" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">2</text>
+<text x="82" y="281" font-size="13.5" font-weight="700" fill="#0f172a">Image service</text>
+<text x="64" y="299" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
+<text x="64" y="316" font-size="11" fill="#334155">in: photo</text>
+<text x="64" y="329" font-size="11" font-weight="600" fill="#0f172a">out: clean JPEG, no EXIF</text>
+<g filter="url(#sh)"><rect x="320" y="262" width="180" height="74" rx="37" fill="#ede9fe" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round"/><path d="M458,284 q18,-14 36,0 q-18,14 -36,0 Z" fill="#fff" stroke="#7c3aed" stroke-width="1.8"/><circle cx="476" cy="284" r="4" fill="#7c3aed"/></g>
+<circle cx="346" cy="278" r="10" fill="#7c3aed"/><text x="346" y="282" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">3</text>
+<text x="362" y="282" font-size="13.5" font-weight="700" fill="#0f172a">Reader</text>
+<text x="344" y="296" font-size="10" font-weight="700" fill="#7c3aed">AI · vision model</text>
+<text x="344" y="316" font-size="11" fill="#334155">in: clean image</text>
+<text x="344" y="329" font-size="11" font-weight="600" fill="#0f172a">out: lines + boxes</text>
+<g filter="url(#sh)"><polygon points="620,262 760,262 780,299 760,336 620,336 600,299" fill="#dcfce7" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/><text x="746" y="326" font-size="20" font-weight="700" fill="#16a34a" text-anchor="middle">&#931;</text></g>
+<circle cx="628" cy="277" r="10" fill="#16a34a"/><text x="628" y="281" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">5</text>
+<text x="644" y="281" font-size="13.5" font-weight="700" fill="#0f172a">Verifier (SymPy)</text>
+<text x="626" y="299" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
+<text x="626" y="316" font-size="11" fill="#334155">in: approved lines</text>
+<text x="626" y="329" font-size="11" font-weight="600" fill="#0f172a">out: first broken line</text>
+<g filter="url(#sh)"><polygon points="898,262 1060,262 1042,336 880,336" fill="#dcfce7" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/><path d="M1022,316 v-30 M1038,316 v-30 M1022,294 h16 M1022,306 h16" stroke="#16a34a" stroke-width="2" fill="none"/></g>
+<circle cx="908" cy="277" r="10" fill="#16a34a"/><text x="908" y="281" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">6</text>
+<text x="924" y="281" font-size="13.5" font-weight="700" fill="#0f172a">Hint policy</text>
+<text x="906" y="299" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
+<text x="906" y="316" font-size="11" fill="#334155">in: break + how stuck</text>
+<text x="906" y="329" font-size="11" font-weight="600" fill="#0f172a">out: level L1 to L5</text>
+<g filter="url(#sh)"><rect x="880" y="356" width="180" height="74" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round"/><polygon points="902,429 924,429 900,441" fill="#ede9fe" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round"/><rect x="903" y="427" width="20" height="4" fill="#ede9fe"/></g>
 <circle cx="894" cy="371" r="10" fill="#7c3aed"/><text x="894" y="375" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">7</text>
 <text x="910" y="375" font-size="13.5" font-weight="700" fill="#0f172a">Wording + rule check</text>
 <text x="892" y="393" font-size="10" font-weight="700" fill="#7c3aed">AI + CODE</text>
-<text x="892" y="409" font-size="11" fill="#334155">in: chosen hint</text>
+<text x="892" y="410" font-size="11" fill="#334155">in: chosen hint</text>
 <text x="892" y="423" font-size="11" font-weight="600" fill="#0f172a">out: short, safe message</text>
-<g filter="url(#sh)"><rect x="600" y="356" width="180" height="74" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/></g>
+<g filter="url(#sh)"><polygon points="600,356 760,356 780,393 760,430 600,430" fill="#dcfce7" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/></g>
 <circle cx="614" cy="371" r="10" fill="#16a34a"/><text x="614" y="375" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">9</text>
 <text x="630" y="375" font-size="13.5" font-weight="700" fill="#0f172a">Re-check, then twin</text>
 <text x="612" y="393" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
-<text x="612" y="409" font-size="11" fill="#334155">in: student's new line</text>
+<text x="612" y="410" font-size="11" fill="#334155">in: student's new line</text>
 <text x="612" y="423" font-size="11" font-weight="600" fill="#0f172a">out: fixed? new problem</text>
-<g filter="url(#sh)"><rect x="320" y="356" width="180" height="74" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/></g>
-<text x="332" y="375" font-size="13.5" font-weight="700" fill="#0f172a">Mistake notebook</text>
-<text x="332" y="393" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
-<text x="332" y="409" font-size="11" fill="#334155">in: every slip</text>
+<g filter="url(#sh)"><path d="M320,364 v58 a90.0,8 0 0 0 180,0 v-58 Z" fill="#dcfce7" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/><ellipse cx="410.0" cy="364" rx="90.0" ry="8" fill="#fff" stroke="#16a34a" stroke-width="2"/><path d="M320,384 a90.0,8 0 0 0 180,0" fill="none" stroke="#16a34a" stroke-width="1" opacity="0.35"/></g>
+<text x="332" y="385" font-size="13.5" font-weight="700" fill="#0f172a">Mistake notebook</text>
+<text x="332" y="399" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
+<text x="332" y="410" font-size="11" fill="#334155">in: every slip</text>
 <text x="332" y="423" font-size="11" font-weight="600" fill="#0f172a">out: rule + topic strength</text>
-<g filter="url(#sh)"><rect x="40" y="356" width="180" height="74" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/></g>
-<text x="52" y="375" font-size="13.5" font-weight="700" fill="#0f172a">Doubts + devices</text>
-<text x="52" y="393" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
-<text x="52" y="409" font-size="11" fill="#334155">in: question or code</text>
-<text x="52" y="423" font-size="11" font-weight="600" fill="#0f172a">out: friend result, same student</text>
+<g filter="url(#sh)"><path d="M70,430 a28,28 0 0 1 -6,-50 a30,30 0 0 1 56,-16 a30,30 0 0 1 56,10 a30,30 0 0 1 16,28 a28,28 0 0 1 -26,28 Z" fill="#dcfce7" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/></g>
+<text x="66" y="392" font-size="13.5" font-weight="700" fill="#0f172a">Doubts + devices</text>
+<text x="66" y="403" font-size="10" font-weight="700" fill="#16a34a">CODE</text>
+<text x="66" y="414" font-size="11" fill="#334155">in: question or code</text>
+<text x="66" y="426" font-size="11" font-weight="600" fill="#0f172a">out: friend result, same student</text>
 <text x="640" y="248" font-size="11" font-weight="700" fill="#c2410c" text-anchor="start">student replies: re-check</text>
 <text x="696" y="350" font-size="11" font-weight="700" fill="#15803d">fixed</text>
 <circle r="7" fill="#f97316" stroke="#fff" stroke-width="2"><animateMotion dur="16s" begin="-0s" repeatCount="indefinite" path="M130,141 V299 H410 V141 H500 V252 H690 V299 H970 V393 H830 V141 H782"/></circle>

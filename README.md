@@ -1,119 +1,216 @@
-# Seekho Maths Tutor
+<div align="center">
 
-An AI maths tutor for Class 10 students. The student uploads a photo of a question and their handwritten attempt. The tutor reads the handwriting, finds the **first line where their thinking broke**, and guides them to fix it **without giving the answer**.
+# 🧮 Seekho Maths Tutor
 
-**Demo video:** [Watch the working demo](https://drive.google.com/file/d/18CGjHOQg_2QCogTp_xSgETXRtlOpOOno/view?usp=sharing)  ·  **Transcripts of the two demo students:** [docs/DEMO_TRANSCRIPTS.md](docs/DEMO_TRANSCRIPTS.md)
+### The AI tutor that finds *where* your maths broke, and never hands you the answer.
 
-## How it flows
+![tests](https://img.shields.io/badge/tests-214%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.12-3776ab) ![react](https://img.shields.io/badge/React-19-61dafb) ![models](https://img.shields.io/badge/models-free%20tier%20only-7c3aed) ![keys](https://img.shields.io/badge/keys%20in%20repo-none-16a34a)
+
+**[▶ Watch the demo video](https://drive.google.com/file/d/18CGjHOQg_2QCogTp_xSgETXRtlOpOOno/view?usp=sharing)** &nbsp;·&nbsp; [Run it in 2 minutes](#-run-it) &nbsp;·&nbsp; [Demo transcripts](docs/DEMO_TRANSCRIPTS.md) &nbsp;·&nbsp; [Design decisions](docs/DECISIONS.md)
+
+</div>
+
+---
+
+## 💡 The problem, and our answer
+
+| Most AI tutors | Seekho Maths |
+|---|---|
+| Solve it for the student, or only check the final answer | Works on the **working**, line by line |
+| A language model *guesses* whether a step is right | **SymPy (code)** proves whether each step follows from the last |
+| Give hints however the model feels | A **policy written in code** picks one of 5 hint levels |
+| Can say "great job!" about a wrong idea | Every message passes a **rule check** before the student sees it |
+| Student copies the answer | Student **fixes their own line**, then gets a fresh problem to prove it |
+
+---
+
+## 🎬 How it flows
 
 <p align="center"><img src="docs/flow.svg" alt="Animated system diagram: student device, backend services run by code, and the five-level hint ladder, with a dot following one page from photo to fixed line" width="100%"></p>
 
-One picture, three views: the **architecture** (student device, backend), the **request flow** (the numbered boxes 1 to 10; orange dots are one student's page moving through), and the **hint ladder** (L1 to L5, which lights up as help escalates). **Code** (green) decides what is right; the **AI** (purple) only reads handwriting and rewords hints; the **student** (blue) confirms and fixes their own line.
+> 🟢 **Code** decides what is right &nbsp; 🟣 **AI** only reads handwriting and rewords hints &nbsp; 🔵 **Student** confirms and fixes their own line.
+> The orange dots are one student's page moving through. The ladder at the bottom lights up as help escalates.
 
-**Prefer to watch it?** [Full working demo video](https://drive.google.com/file/d/18CGjHOQg_2QCogTp_xSgETXRtlOpOOno/view?usp=sharing)
+---
 
-## The idea in one minute
+## 🧑‍🎓 One student, 60 seconds
 
-Most "AI tutors" either solve the problem for the student or accept the final answer. Neither helps a student who made one wrong move on line 2 and carried it to the end. This tutor works on the **working**, not the answer:
+```text
+📸 Student photographs the page:   5x - 7 = 2x + 8
+                                   5x - 2x = 8 - 7      ← the slip
+                                   3x = 1
+                                   x = 1/3
 
-1. **Read**: a vision model transcribes each handwritten line *exactly as written, mistakes included*. A second, independent model reads it too; disagreements are flagged. (Vision models like to silently "fix" the student's error while reading, which would hide the very thing we need to find.)
-2. **Confirm**: the student sees the transcription laid over their own photo and corrects anything misread ("Is this what you wrote?"). While the page is read and checked, the photo is shown with a scanning beam and plain status lines, so waiting never feels like nothing is happening.
-3. **Verify**: [SymPy](https://www.sympy.org/) checks each line against the one before it, following the student's own method, and finds the **first** line that does not follow. This is code, not a language-model opinion, so it does not hallucinate a mistake. When it is unsure it says so and never blames the student.
-4. **Tutor, on the student's own photo**: the page fills the screen, centred on a blurred copy of itself. Earlier lines get a green tick, the first broken line is circled in red pen, and the whole conversation lives in one frosted-glass panel pinned under that line, so the student replies right where the mistake is (typing or the mic). The panel can be dragged anywhere and resized from its corner, within limits (double-click its top bar to put it back) so it never hides the steps. A policy written in code picks the smallest useful hint and escalates one level at a time only if the student is still stuck: *point at the line → name the operation → a number check → a guiding question → show that one step*. It never gives the final answer. A model may only rephrase the chosen hint, and every message passes a **response contract** written in code before the student sees it: no invented numbers or equations, no "great choice" or "you got it" about anything the checker has not verified, no pet names or emoji, the same language as the draft, short, one question. A message that breaks it is retried once with the reason given, then replaced by the template. Once the corrected step has been shown, a student who is still trying (new lines, thinking out loud) is not handed to a teacher early; only three replies in a row with nothing new, or eight replies, end it.
-5. **Voice (optional)**: a 🎤 button fills the reply box from speech (the student reviews it before sending), and hints can be read aloud, in English, Hindi or Hinglish. A **Talk** button starts a hands-free conversation: the student just speaks, the tutor hears when they stop, answers aloud, and listens again until they tap Talk to stop (it also stops after two silences). Spoken maths ("five x minus two x equals eight plus seven") is turned into a line the checker can read. Server speech uses Sarvam when a key is set; otherwise the browser's own speech features are used.
-6. **Twin problem**: once the student fixes the line, they get a fresh problem with the same trap (generated by code, solved by SymPy, so it is never unsolvable). They answer it with **a photo of their working or typed lines**, and it goes through the same read, check and tutor path. If a student's whole working is correct, the tutor says so plainly and offers an optional practice problem of the same shape.
-7. **Typing maths is easy**: whenever a maths field is focused, a symbol bar (± √ x² ^ ÷ × ( ) − = π °) sits above the keyboard, and the tutor chat has a camera button, so the student can answer with a photo of the corrected step (they pick which line of the photo is the fix and can edit what was read). The same fields have a pen button: write with a finger, stylus or mouse, and the same reader that reads photos turns it into text the student can fix before using it.
-8. **My mistakes**: every slip is saved against a random id made in the student's browser (no name, no account, deletable in one tap). One screen groups them by kind with the rule, a quick check, the student's own line next to the corrected one, a five-point "before the exam" checklist and a fresh practice problem for each kind, and prints as a PDF. The maths in it comes from the knowledge base and the verifier, not from a model. It also shows **topic by topic** how the student is doing (for example "Quadratic equations: needs more practice"), but only after three checked pages in a topic, and pages the checker could not read never count.
-9. **Doubts with friends**: a student can share just a question as a link or code (valid for 7 days, deletable). A friend opens it, tries it in their own notebook and gets the normal tutor. The owner sees only "Friend 1 fixed it on their own / got there with hints / got stuck", never the friend's working or identity.
-10. **Several devices**: a 6-digit code joins a phone, laptop and tablet to one student, so a page photographed on the phone can be chatted about on the laptop and a step written on the tablet.
-9. **Any device, one conversation**: start on a phone camera, carry on in a laptop browser, write a step on a tablet with the pen pad. A short one-time code (10 minutes) joins devices to the same student, the page and its red circle open on the new device, and open devices follow the same chat within a few seconds. Pages already checked on the joining device move across with it.
-10. **Language**: the tutor answers in the language of the question (English, Hindi or Hinglish), from the first message, including the closing messages.
+🔍 Code finds it:                  line 2 does not follow from line 1
 
-Two students, two paths (full text in [docs/DEMO_TRANSCRIPTS.md](docs/DEMO_TRANSCRIPTS.md)): a quick student fixes it after the first hint; a confused one says "I don't know", switches to Hinglish, asks for the answer (declined), climbs the levels, sees only the corrected step at level 5, then fixes it herself.
+🤖 Tutor (L1):  Could you double-check how you got line 2 from line 1?
+🧑 Student:     i moved the 7 wrongly maybe
+🤖 Tutor (L2):  Which operation did you use, and what did you do to each side?
+🧑 Student:     5x - 2x = 8 + 7
 
-## Run it
+✅ Code re-checks the new line → fixed → confetti → a fresh practice problem with the same trap
+```
 
-Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 20+. **No paid API is required, and typed-lines mode needs no key at all.**
+---
+
+## ✨ What it does
+
+| | Feature | In one line |
+|:-:|---|---|
+| 📸 | **Photo in** | Reads handwriting, shows what it read on your own photo, you confirm before anything is checked |
+| 🔬 | **Exact-line checking** | SymPy compares every line with the one before it and finds the *first* break. Unsure? It says so and never blames you |
+| 🪜 | **5-level hints** | Point at the line → name the operation → try small numbers → a guiding question → show that one step |
+| 🛡️ | **Safe wording** | The model only rewords. No invented numbers, no praise for unchecked ideas, no pet names, same language as the question |
+| 🔁 | **Twin problem** | After you fix it, a new problem with the same trap, generated and solved by code |
+| 🗣️ | **Talk mode** | Speak your thinking, it listens, answers aloud and listens again. English, Hindi or Hinglish |
+| ⌨️ | **Easy maths input** | Symbol bar (± √ x² …), write by hand with a finger or stylus, or photograph the corrected step |
+| 📒 | **My mistakes** | Every slip saved with the rule and a practice problem, plus topic-by-topic strength. Printable revision sheet |
+| 👫 | **Doubts with friends** | Share just a question; see only *how* a friend did, never their working |
+| 📱 | **Any device** | Start on a phone camera, continue on a laptop, write a step on a tablet. One 6-digit code joins them |
+
+<details>
+<summary><b>🔎 Read more on each stage</b> (click to open)</summary>
+
+<br>
+
+**1. Read.** A vision model transcribes each handwritten line *exactly as written, mistakes included*. A second, independent model reads it too and disagreements are flagged. (Vision models like to silently "fix" the student's error while reading, which would hide the very thing we need to find.)
+
+**2. Confirm.** The student sees the transcription laid over their own photo and corrects anything misread. While the page is read and checked, a scanning beam and plain status lines show it is working.
+
+**3. Verify.** SymPy checks each line against the one before it, following the student's own method. It is code, so it cannot hallucinate a mistake.
+
+**4. Tutor, on the student's own photo.** The page fills the screen. Earlier lines get a green tick, the first broken line is circled in red pen, and the chat sits in a frosted-glass panel right under it. The panel can be dragged and resized so it never hides the steps. A policy in code picks the smallest useful hint and escalates only if the student is still stuck. A message that breaks the response contract is retried once with the reason, then replaced by a template. After the step is shown, a student who is still trying is not handed to a teacher early: only three replies in a row with nothing new, or eight replies, end it.
+
+**5. Voice.** A 🎤 button fills the reply box (the student reviews it first). Hints can be read aloud. **Talk** starts a hands-free conversation and stops after two silences. Spoken maths such as "five x minus two x equals eight plus seven" becomes a line the checker can read. Server speech uses Sarvam when a key is set; otherwise the browser's own speech is used.
+
+**6. Twin problem.** Generated by code and solved by SymPy, so it is never unsolvable. If a student's whole working was correct, the tutor says so plainly and offers an optional practice problem.
+
+**7. My mistakes.** Saved against a random id made in the student's browser: no name, no account, deletable in one tap. Each kind of slip comes with the rule, a quick check, the student's own line next to the corrected one, and a "before the exam" checklist. The maths comes from the knowledge base and the verifier, not a model. Topic strength appears only after three checked pages in a topic, and pages the checker could not read never count.
+
+**8. Doubts with friends.** A shared question is a link or code that lasts 7 days and can be deleted. A friend tries it with the normal tutor. The owner sees "Friend 1 fixed it on their own / got there with hints / got stuck".
+
+**9. Several devices.** A one-time 10-minute code joins devices to the same student. The page and its red circle open on the new device, open devices follow the same chat within a few seconds, and pages already checked on the joining device move across.
+
+**10. Language.** The tutor answers in the language of the question (English, Hindi or Hinglish) from the first message to the last.
+
+**Two students, two paths** ([full text](docs/DEMO_TRANSCRIPTS.md)): a quick student fixes it after the first hint. A confused one says "I don't know", switches to Hinglish, asks for the answer (declined), climbs the levels, sees only the corrected step at level 5, then fixes it herself.
+
+</details>
+
+---
+
+## 🪜 The hint ladder
+
+| Level | The tutor… | Why |
+|:-:|---|---|
+| **L1** | points at the line | most slips are noticed once you look again |
+| **L2** | names the operation | "what did you do to both sides?" |
+| **L3** | asks for a small-number check | try the idea on easy numbers |
+| **L4** | asks a guiding question | targets the exact misconception |
+| **L5** | shows that **one** step | and still never the final answer |
+
+Help goes up one level only when the student is still stuck, never on a bare "hint" click.
+
+---
+
+## 🚀 Run it
+
+> Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 20+. **No paid API.** Typed-lines mode needs no key at all.
 
 ```bash
-cp .env.example .env          # then add your own free Gemini key (optional, for photo reading)
+# 1. backend
+cp .env.example .env              # optional: add your own free Gemini key for photo reading
 cd backend
 uv sync --all-extras
 uv run uvicorn app.main:app --port 8000
 ```
 
-In a second terminal:
-
 ```bash
+# 2. web (second terminal)
 cd web
 npm install
-npm run dev                   # http://localhost:5173  (the /api calls are proxied to :8000)
+npm run dev                       # http://localhost:5173  (/api is proxied to :8000)
 ```
 
-Open the page and choose **"Type it in"** (or one of the two examples), then enter a question and your lines. With a `GEMINI_API_KEY` in `.env`, choose **"Photo of my page"** and upload a photo instead. Typed input uses a notebook view; a photo uses the full-screen photo view.
+Open the page, choose **Type it in** (or an example) and enter a question and your lines. With a `GEMINI_API_KEY` in `.env`, choose **Photo of my page** and upload a photo instead.
 
-Dry run of both demo students against the running backend:
-
-```bash
-cd backend && uv run python ../scripts/demo_students.py
-```
-
-Tests and checks:
+<details>
+<summary><b>🧪 Tests and checks</b></summary>
 
 ```bash
-cd backend && uv run pytest -q                     # 214 tests, all offline
+cd backend
+uv run pytest -q                                   # 214 tests, all offline
 uv run python -m eval.verify_golden                # verifier vs. labelled pages
 uv run python -m eval.synthetic --n 150 --seed 11  # 1,950 generated attempts
-uv run python eval/tutor_eval.py                   # replays 5 conversations on a running API and scores every tutor message
+uv run python eval/tutor_eval.py                   # replays 5 conversations on a running API, scores every tutor message
+uv run python ../scripts/demo_students.py          # dry run of both demo students
 ```
 
-## What was measured (and what was not)
+</details>
+
+---
+
+## 📊 What was measured (and what was not)
 
 | Check | Result | How much to trust it |
-|---|---|---|
-| Verifier finds the exact first broken line, generated attempts | **1,050 / 1,050** | Optimistic: the cases are generated by the same author as the verifier. Tests checking logic only. |
-| Verifier flags correct work (incl. a different valid route) | **0 / 900** false accusations | Same caveat; this is the number that matters most for trust. |
-| Misconception label correct | 98.8 % | Same caveat. |
-| Verifier on the labelled pages | 6 / 6 | The labels are **drafts** I wrote for AI-generated-looking images. |
-| Handwriting reader (Gemini 3.5 flash-lite) | 88 % of lines matched, 0 lines silently "corrected", on 6 pages | **A smoke test, not a result.** Synthetic images, free tier, tiny sample. |
+|---|:-:|---|
+| Verifier finds the exact first broken line (generated attempts) | **1,050 / 1,050** | Optimistic: cases written by the same author as the verifier |
+| Verifier flags correct work, incl. a different valid route | **0 / 900** false accusations | Same caveat, but this is the number that matters most for trust |
+| Misconception label correct | **98.8 %** | Same caveat |
+| Verifier on the labelled pages | **6 / 6** | Labels are my drafts for AI-generated-looking images |
+| Handwriting reader (Gemini 3.5 flash-lite) | **88 %** of lines, **0** silently "corrected" (6 pages) | A smoke test: synthetic images, free tier, tiny sample |
 
-**Not measured:** reading accuracy on real student handwriting (no real photos yet), reading of Hindi handwriting, and whether students actually learn more. The bake-off for the reader was cut short by free-tier quota (503/429); the choice of reader model is provisional. See [docs/BUILD_LOG.md](docs/BUILD_LOG.md) for the findings of each phase, including bugs the evaluation found.
+**Not measured:** reading accuracy on real student handwriting, Hindi handwriting, and whether students actually learn more. The reader bake-off was cut short by free-tier quota (503/429), so the reader choice is provisional. See [docs/BUILD_LOG.md](docs/BUILD_LOG.md).
 
-## Known limits
+---
 
-- Maths covered: linear equations, linear pairs, quadratics by factorising or by the quadratic formula (including the ± sign), AP formula, simple trig values, expansion and fractions. Word problems are only checked step to step, not against the question.
-- Unreadable or unsupported lines are reported as "can't check", never as errors.
-- The line positions drawn on the photo come from the reading model and can be about half a row off. The confirm step shows them first, and "Not this line?" falls back to a typed view.
-- Free Gemini quota is per Google project and the newest models are often overloaded, so the tutor tries fast models first and falls back to built-in templates; those templates ignore what the student wrote.
-- Tried and dropped: on-device handwriting OCR for a live camera mode (fast, but wrong on real handwriting; see [docs/DECISIONS.md](docs/DECISIONS.md)).
-- The error library has 9 entries; Hindi and Hinglish hints are built-in templates (the number-check hints at levels 3 and 4 are English-only), and have not been reviewed by a Hindi speaker.
-- Maths is shown as plain text (KaTeX would be a later polish).
-- Voice: the full Talk loop (listen, stop on silence, transcribe, tutor reply, read aloud, listen again) was tested in the browser with a **synthetic voice fed in as the microphone**, which also caught and fixed a real bug (Chrome's recorder labels audio `audio/webm;codecs=opus`, which the speech service rejects). **A real microphone, a child's accent, classroom noise and Hinglish accuracy were not tested**, and reply latency (about 4–8 s per turn on free tiers) makes it a turn-taking conversation, not instant. Phone, tablet and stylus hardware were also not tested (only simulated pointer events).
-- Friend doubts share a question only; there is no chat between students and no moderation beyond a maths-shaped, link-free question limit. Shared links are bearer links: anyone who has one can open the question.
-- Free-tier Gemini models are often overloaded or out of quota; the router fails over and the tutor falls back to templates so a student never waits on a slow model, but the first photo read can take 10–30 s.
+## ⚠️ Known limits
 
-## Models, privacy and security
+- 📐 **Maths covered:** linear equations, linear pairs, quadratics (factorising and the quadratic formula incl. ±), AP formula, simple trig values, expansion and fractions. Word problems are checked step to step, not against the question.
+- 🤷 **Unreadable or unsupported lines** are reported as "can't check", never as errors.
+- 📍 **Line positions** on the photo come from the reading model and can be about half a row off. "Not this line?" falls back to a typed view.
+- 🐢 **Free Gemini tiers** are often overloaded: the router fails over and the tutor falls back to built-in templates (which ignore what the student wrote). A first photo read can take 10 to 30 s, sometimes longer.
+- 🇮🇳 **Hindi and Hinglish hints** are built-in templates (level 3 and 4 number checks are English-only) and are not reviewed by a Hindi speaker. The error library has 9 entries.
+- 🎙️ **Voice:** the full Talk loop was tested in the browser with a *synthetic voice as the microphone*, which caught and fixed a real bug (Chrome labels audio `audio/webm;codecs=opus`, which the speech service rejects). **Not tested:** a real microphone, a child's accent, classroom noise, Hinglish accuracy, or phone/tablet/stylus hardware. A turn takes about 4 to 8 s, so it is a conversation with pauses, not instant.
+- 👫 **Friend doubts** share a question only: no chat, and no moderation beyond a maths-shaped, link-free limit. Links are bearer links.
+- 🔤 Maths is shown as plain text (KaTeX would be a later polish). On-device handwriting OCR was tried and dropped (see [DECISIONS](docs/DECISIONS.md)).
 
-- **Voice:** recordings are sent to Sarvam (or, without a key, handled by the browser's speech service, which in Chrome is Google's). They are not stored by this app, are capped at about 30 seconds and 2 MB, and the microphone is released as soon as recording stops. Do not use real students' voices on free tiers.
-- Models are chosen per role in `backend/config.yaml` (reader, second reader, tutor wording, …) with ordered fallbacks and a circuit breaker. Any OpenAI-compatible host (Groq, OpenRouter free models, NVIDIA NIM, local Ollama) can be added through `.env`.
-- Free tiers may use prompts for training: **use only your own or synthetic photos, never real students' work.** Minors' data would need consent and a compliant provider.
-- A page photo is kept on the server (cleaned of EXIF) so it can open on another device, and it is deleted with the student's history ("Delete my history"). A session that belongs to a student can only be opened with that student's id; the pairing code is 6 digits, single use, expires in 10 minutes, and wrong guesses are throttled.
-- Every response carries `nosniff`, no-frame, no-referrer and a locked-down CSP; costly routes (photo reading, voice, sessions, pairing, doubts) are rate-limited per client with `429` and `Retry-After`; request bodies over 10 MB are refused before reading; stored page photos older than `image_retention_days` (7) are purged at start-up. The limiter is in memory (single process); set `security.trust_proxy: true` only behind a proxy you control. Known gaps: the student id is a bearer secret with no login, and there is no HTTPS or auth in front of the API in this repo (do that at the host).
-- Keys live only in the git-ignored `.env`, are read on the server and never sent to the browser. A pre-commit hook and gitleaks in CI block committed keys.
-- Uploaded images are re-encoded, stripped of metadata (EXIF/GPS) and size-capped. Student text is never passed to `eval` or `sympify`: a whitelist parser builds the maths, and checking runs in a separate process with a hard timeout.
-- Text on a photo is treated as data, never as instructions.
+---
 
-## Repo map
+## 🔒 Models, privacy and security
 
+| Area | What we do |
+|---|---|
+| 🔑 **Keys** | Only in the git-ignored `.env`, read on the server, never sent to the browser. A pre-commit hook and gitleaks in CI block committed keys |
+| 🧠 **Models** | Chosen per role in `backend/config.yaml` with ordered fallbacks and a circuit breaker. Any OpenAI-compatible host (Groq, OpenRouter free models, NVIDIA NIM, local Ollama) can be added through `.env` |
+| 🖼️ **Uploads** | Re-encoded, EXIF/GPS stripped, size-capped. Stored photos are deleted with the student's history and purged after `image_retention_days` (7) |
+| 🧮 **Student text** | Never passed to `eval` or `sympify`: a whitelist parser builds the maths and checking runs in a separate process with a hard timeout |
+| 💉 **Prompt injection** | Text on a photo is treated as data, never as instructions. The model never decides correctness |
+| 🌐 **HTTP** | `nosniff`, no-frame, no-referrer, locked-down CSP. Costly routes are rate-limited (`429` + `Retry-After`) and bodies over 10 MB are refused before reading |
+| 🪪 **Identity** | A random id in the browser, no name, no account. A session can only be opened with its student's id. Pairing codes: 6 digits, single use, 10 minutes, wrong guesses throttled |
+| 🎤 **Voice** | Recordings go to Sarvam (or the browser's speech service). Not stored, capped at about 30 s and 2 MB, microphone released straight after |
+
+> ⚠️ Free tiers may use prompts for training: **use only your own or synthetic photos, never real students' work.** Minors' data would need consent and a compliant provider.
+> Known gaps: the student id is a bearer secret with no login, the rate limiter is in memory (one process), and there is no HTTPS or auth in front of the API in this repo. Do that at the host.
+
+---
+
+## 🗂️ Repo map
+
+```text
+backend/
+  app/services/    reader · reconcile · verifier/ (parse, engine, algebra, sandbox) · tutor/ (policy, wording, contract, twin, lang)
+  app/knowledge/   misconceptions.json · formulas.json
+  app/api/         /api/read · /api/verify · /api/session · /api/voice · /api/me · /api/doubts
+  eval/            golden set · bakeoff · verify_golden · synthetic · tutor_eval
+web/src/           Start → Confirm → Chat · Revision · Doubts · Devices
+docs/              BUILD_LOG · DECISIONS · DEMO_TRANSCRIPTS · DEMO_SCRIPT · flow.svg
 ```
-backend/app/services/   reader · reconcile · verifier/ (parse, engine, algebra, sandbox) · tutor/ (policy, wording, twin, lang)
-backend/app/knowledge/  misconceptions.json · formulas.json
-backend/app/api/        /api/read · /api/verify · /api/session · /api/voice
-backend/eval/           golden set (labels) · bakeoff · verify_golden · synthetic
-web/src/                Start → Confirm → Chat
-docs/                   BUILD_LOG · DEMO_TRANSCRIPTS · DECISIONS · DEMO_SCRIPT
-```
 
-## Credits
+---
 
-Open-source libraries: FastAPI, Pydantic, SQLAlchemy, SymPy, Pillow, httpx, google-genai, React, Vite, Tailwind CSS. Models via the Google Gemini API free tier. Built with the help of Claude Code.
+<div align="center">
+
+**Credits.** Open-source libraries: FastAPI, Pydantic, SQLAlchemy, SymPy, Pillow, httpx, google-genai, React, Vite, Tailwind CSS. Models via the Google Gemini API free tier and Sarvam for voice. Built with the help of Claude Code.
+
+</div>

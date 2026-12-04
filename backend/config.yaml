@@ -70,3 +70,7 @@ voice:                       # server-side speech via Sarvam; browser voice is t
   tts_model: "bulbul:v4-flash"
   speaker: "simran_en_customer"
   timeout_s: 20
+
+security:
+  edge: true          # response headers, body cap and per-client rate limits
+  trust_proxy: false  # set true only behind a reverse proxy you control (reads X-Forwarded-For)

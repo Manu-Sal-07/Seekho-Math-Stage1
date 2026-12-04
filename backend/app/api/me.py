@@ -5,6 +5,7 @@ import time
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
+from app.core.security import client_key
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -109,7 +110,7 @@ def redeem(
     db: Session = Depends(get_db),
 ) -> dict:
     """Join the student who made the code. This device's own earlier pages move across with it."""
-    who = request.client.host if request.client else "?"
+    who = client_key(request, get_settings().config.get("security", {}).get("trust_proxy", False))
     now = time.monotonic()
     _FAILS[who] = [t for t in _FAILS[who] if now - t < 60]
     if len(_FAILS[who]) >= MAX_FAILS_PER_MIN:

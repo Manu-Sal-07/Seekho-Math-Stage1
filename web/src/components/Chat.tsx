@@ -14,6 +14,7 @@ import { Notebook } from "./Notebook";
 import { TwinWork } from "./TwinWork";
 import { hasBox, PhotoStage } from "./PhotoStage";
 import { Scribble } from "./Scribble";
+import { StepPhoto } from "./StepPhoto";
 import { Alert, Button, HelpMeter } from "./ui";
 
 type Props = {
@@ -44,6 +45,8 @@ export function Chat({
   const [readAloud, setReadAloud] = useState(false);
   const [typedView, setTypedView] = useState(false);
   const [scribbling, setScribbling] = useState(false);
+  const [stepFile, setStepFile] = useState<File | null>(null);
+  const stepInput = useRef<HTMLInputElement>(null);
   const [practice, setPractice] = useState(false); // the student said yes to an extra problem
   const speaking = useSyncExternalStore(onSpeakingChange, speakingText);
   const listener = useRef<Listener | null>(null);
@@ -83,8 +86,8 @@ export function Chat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readAloud, lastTutor?.text]);
 
-  async function send() {
-    const value = text.trim();
+  async function send(override?: string) {
+    const value = (override ?? text).trim();
     if (!value || busy) return;
     if (pending.current?.text !== value)
       pending.current = { text: value, key: crypto.randomUUID() };
@@ -215,6 +218,30 @@ export function Chat({
             }}
           />
         )}
+        {stepFile && (
+          <StepPhoto
+            file={stepFile}
+            guess={session.break_line}
+            onClose={() => setStepFile(null)}
+            onUse={(line) => {
+              setStepFile(null);
+              setText(line);
+              void send(line);
+            }}
+          />
+        )}
+        <input
+          ref={stepInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="sr-only"
+          aria-label="Photo of your corrected step"
+          onChange={(e) => {
+            setStepFile(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
         {error && <Alert kind="error">{error}</Alert>}
         <form
           className={`flex items-center gap-1.5 ${glass ? "rounded-full border border-white/70 bg-white/60 p-1 shadow-inner" : ""}`}
@@ -236,6 +263,35 @@ export function Chat({
             placeholder="Write the fixed line, or tell me your thinking"
             onChange={(e) => setText(e.target.value)}
           />
+          <button
+            type="button"
+            aria-label="Upload a photo of your corrected step"
+            title="Upload a photo of your step"
+            onClick={() => stepInput.current?.click()}
+            className="grid size-10 shrink-0 place-items-center rounded-full text-pen hover:bg-white/80"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 8h3l1.5-2h7L17 8h3v11H4V8Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <circle
+                cx="12"
+                cy="13"
+                r="3.2"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              />
+            </svg>
+          </button>
           <button
             type="button"
             aria-label="Write your reply by hand"

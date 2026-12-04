@@ -2,13 +2,15 @@
 
 An AI maths tutor for Class 10 students. The student uploads a photo of a question and their handwritten attempt. The tutor reads the handwriting, finds the **first line where their thinking broke**, and guides them to fix it **without giving the answer**.
 
-**Demo video (≤ 5 min):** _add link here_  ·  **Transcripts of the two demo students:** [docs/DEMO_TRANSCRIPTS.md](docs/DEMO_TRANSCRIPTS.md)
+**Demo video:** [Watch the working demo](https://drive.google.com/file/d/18CGjHOQg_2QCogTp_xSgETXRtlOpOOno/view?usp=sharing)  ·  **Transcripts of the two demo students:** [docs/DEMO_TRANSCRIPTS.md](docs/DEMO_TRANSCRIPTS.md)
 
 ## How it flows
 
 <p align="center"><img src="docs/flow.svg" alt="Animated system diagram: student device, backend services run by code, and the five-level hint ladder, with a dot following one page from photo to fixed line" width="100%"></p>
 
 One picture, three views: the **architecture** (student device, backend), the **request flow** (the numbered boxes 1 to 10; orange dots are one student's page moving through), and the **hint ladder** (L1 to L5, which lights up as help escalates). **Code** (green) decides what is right; the **AI** (purple) only reads handwriting and rewords hints; the **student** (blue) confirms and fixes their own line.
+
+**Prefer to watch it?** [Full working demo video](https://drive.google.com/file/d/18CGjHOQg_2QCogTp_xSgETXRtlOpOOno/view?usp=sharing)
 
 ## The idea in one minute
 

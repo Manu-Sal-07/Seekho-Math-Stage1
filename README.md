@@ -4,6 +4,12 @@ An AI maths tutor for Class 10 students. The student uploads a photo of a questi
 
 **Demo video (≤ 5 min):** _add link here_  ·  **Transcripts of the two demo students:** [docs/DEMO_TRANSCRIPTS.md](docs/DEMO_TRANSCRIPTS.md)
 
+## How it flows
+
+<p align="center"><img src="docs/flow.svg" alt="Animated flow: photo, read, confirm, verify with SymPy, pick hint level, reword with rule check, student replies, re-check, fixed and practice, saved to My mistakes" width="100%"></p>
+
+Orange dots are one student's page moving through the system. **Code** (green) decides what is right; the **AI** (purple) only reads handwriting and rewords hints; the **student** (blue) confirms and fixes their own line.
+
 ## The idea in one minute
 
 Most "AI tutors" either solve the problem for the student or accept the final answer. Neither helps a student who made one wrong move on line 2 and carried it to the end. This tutor works on the **working**, not the answer:

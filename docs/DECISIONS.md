@@ -42,3 +42,10 @@ Short answers to "why did you do it that way?", one per decision.
 - **Naming the slip.** If the roots a line gives are the roots of ax² − bx + c, the tutor names the misconception `QF_NEG_B_SIGN` (forgetting that −b is +7 when b = −7) and shows the corrected line built from the question's own coefficients. The twin problem has the same trap.
 - **Reply language follows the question.** The question's script and word list pick English, Hindi or Hinglish. Templates exist in all three, the model is told to keep the draft's language, and the closing messages follow it too.
 - **Scanning animation.** While a page is read or checked, the student's own photo is shown with a sweeping beam and plain status lines. It is turned off for people who prefer reduced motion.
+
+## Typing maths on a phone
+
+- **Problem.** A phone keyboard has no ± or √, so a student cannot write the quadratic formula.
+- **Symbol bar.** One bar for every field marked `data-math`, shown above the on-screen keyboard (it follows the keyboard using `visualViewport`). Each key inserts at the caret and keeps focus in the field. Only symbols the checker already understands are offered.
+- **Write by hand.** A canvas for finger, stylus or mouse (a resting palm is ignored once a pen has been seen). The strokes go to the same reader as photos, so there is no new model or on-device recogniser to maintain. The student always sees and can fix the text before it is used.
+- **Not built.** A live recogniser that works as you write: it would need an on-device model, and on-device handwriting OCR was already tried and dropped.

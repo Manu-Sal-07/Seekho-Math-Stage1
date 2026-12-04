@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type ReadResponse } from "../api/client";
 import { typedRead } from "../typed";
 import { Scan } from "./Scan";
+import { Scribble } from "./Scribble";
 import { Alert, Button } from "./ui";
 
 type Props = { onRead: (r: ReadResponse, photo: string | null) => void };
@@ -28,6 +29,7 @@ export function Start({ onRead }: Props) {
   const [question, setQuestion] = useState("");
   const [working, setWorking] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const [scribbling, setScribbling] = useState(false);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -144,6 +146,7 @@ export function Start({ onRead }: Props) {
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Question
             <input
+              data-math
               className="min-h-12 rounded-xl border border-grid bg-sheet px-3 font-hand text-xl"
               value={question}
               maxLength={500}
@@ -154,12 +157,49 @@ export function Start({ onRead }: Props) {
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Your working, one line per row
             <textarea
+              data-math
               className="margin-rule min-h-40 rounded-xl border border-grid bg-sheet py-2 pr-3 pl-14 font-hand text-xl leading-[2.1rem]"
               value={working}
               placeholder={"5x - 7 = 2x + 8\n5x - 2x = 8 - 7\n3x = 1"}
               onChange={(e) => setWorking(e.target.value)}
             />
           </label>
+          <button
+            type="button"
+            onClick={() => setScribbling(true)}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-pen/40 bg-pen-wash px-4 font-semibold text-pen hover:bg-pen-wash/70"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Write it by hand instead
+          </button>
+          {scribbling && (
+            <Scribble
+              multiline
+              title="Write your question and working"
+              onClose={() => setScribbling(false)}
+              onUse={(lines) => {
+                // the first line is the question when none is typed yet
+                if (!question.trim() && lines.length > 1) {
+                  setQuestion(lines[0]);
+                  setWorking(lines.slice(1).join("\n"));
+                } else setWorking(lines.join("\n"));
+                setScribbling(false);
+              }}
+            />
+          )}
           <Button
             disabled={!working.trim()}
             onClick={() =>

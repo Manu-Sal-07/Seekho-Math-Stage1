@@ -149,6 +149,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Question
         <input
+          data-math
           className="min-h-12 rounded-xl border border-grid bg-sheet px-3 font-hand text-xl"
           value={question}
           maxLength={500}
@@ -171,6 +172,7 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
               </span>
               <input
                 aria-label={`Line ${i + 1}`}
+                data-math
                 className="min-h-12 min-w-0 bg-transparent py-2 pr-2 pl-3 font-hand text-xl"
                 value={r.text}
                 maxLength={300}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReadResponse, SessionView } from "./api/client";
 import { Chat } from "./components/Chat";
 import { Confirm } from "./components/Confirm";
+import { MathBar } from "./components/MathBar";
 import { Start } from "./components/Start";
 import { Logo, Stepper } from "./components/ui";
 
@@ -23,6 +24,7 @@ export default function App() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-8 sm:px-6">
+      <MathBar />
       <header className="flex items-center justify-between gap-4 py-4">
         <button
           type="button"

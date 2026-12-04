@@ -13,6 +13,7 @@ import {
 import { Notebook } from "./Notebook";
 import { TwinWork } from "./TwinWork";
 import { hasBox, PhotoStage } from "./PhotoStage";
+import { Scribble } from "./Scribble";
 import { Alert, Button, HelpMeter } from "./ui";
 
 type Props = {
@@ -42,6 +43,7 @@ export function Chat({
   const [listening, setListening] = useState(false);
   const [readAloud, setReadAloud] = useState(false);
   const [typedView, setTypedView] = useState(false);
+  const [scribbling, setScribbling] = useState(false);
   const [practice, setPractice] = useState(false); // the student said yes to an extra problem
   const speaking = useSyncExternalStore(onSpeakingChange, speakingText);
   const listener = useRef<Listener | null>(null);
@@ -203,6 +205,16 @@ export function Chat({
   const composer = (glass: boolean) =>
     open ? (
       <div className="flex flex-col gap-1.5">
+        {scribbling && (
+          <Scribble
+            title="Write your reply"
+            onClose={() => setScribbling(false)}
+            onUse={(lines) => {
+              setText(lines.join(" ; ").slice(0, 300));
+              setScribbling(false);
+            }}
+          />
+        )}
         {error && <Alert kind="error">{error}</Alert>}
         <form
           className={`flex items-center gap-1.5 ${glass ? "rounded-full border border-white/70 bg-white/60 p-1 shadow-inner" : ""}`}
@@ -213,6 +225,7 @@ export function Chat({
         >
           <input
             aria-label="Your reply"
+            data-math
             className={`min-h-11 min-w-0 flex-1 px-3 font-hand text-xl outline-offset-4 ${
               glass
                 ? "rounded-full bg-transparent"
@@ -223,6 +236,28 @@ export function Chat({
             placeholder="Write the fixed line, or tell me your thinking"
             onChange={(e) => setText(e.target.value)}
           />
+          <button
+            type="button"
+            aria-label="Write your reply by hand"
+            title="Write by hand"
+            onClick={() => setScribbling(true)}
+            className="grid size-10 shrink-0 place-items-center rounded-full text-pen hover:bg-white/80"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
           {micOk && (
             <button
               type="button"

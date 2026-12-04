@@ -28,6 +28,7 @@ class TutorSession(Base):
     student_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     photo_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
     boxes: Mapped[list | None] = mapped_column(JSON, nullable=True)  # one [ymin,xmin,ymax,xmax] per line
+    doubt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     turns: Mapped[list[Turn]] = relationship(back_populates="session", order_by="Turn.idx")
@@ -60,4 +61,17 @@ class LinkCode(Base):
 
     code: Mapped[str] = mapped_column(String(8), primary_key=True)
     student_id: Mapped[str] = mapped_column(String(36))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Doubt(Base):
+    """A question one student shares so friends can try it. Only the question text is shared."""
+
+    __tablename__ = "doubts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    code: Mapped[str] = mapped_column(String(12), unique=True, index=True)
+    owner_id: Mapped[str] = mapped_column(String(36), index=True)
+    question: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

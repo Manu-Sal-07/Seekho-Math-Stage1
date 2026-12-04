@@ -26,6 +26,7 @@ class StartRequest(BaseModel):
     lines: list[str] = Field(min_length=1, max_length=40)
     photo_sha: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     boxes: list[list[int] | None] | None = Field(default=None, max_length=40)
+    doubt_code: str | None = Field(default=None, max_length=12)
 
 
 class ReplyRequest(BaseModel):
@@ -112,6 +113,13 @@ async def start(
     if req.photo_sha or req.boxes:
         s.photo_sha, s.boxes = req.photo_sha, req.boxes
         db.commit()
+    if req.doubt_code:
+        from app.services import doubts
+
+        d = doubts.live(db, req.doubt_code)
+        if d is not None:
+            s.doubt_id = d.id
+            db.commit()
     return _view(s)
 
 

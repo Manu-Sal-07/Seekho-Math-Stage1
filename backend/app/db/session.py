@@ -37,6 +37,7 @@ def _add_missing_columns(engine: Engine) -> None:
         "student_id": "VARCHAR(36)",
         "photo_sha": "VARCHAR(64)",
         "boxes": "JSON",
+        "doubt_id": "VARCHAR(36)",
     }
     with engine.begin() as conn:
         for name, kind in wanted.items():

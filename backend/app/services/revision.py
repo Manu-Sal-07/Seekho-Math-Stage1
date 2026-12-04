@@ -17,6 +17,7 @@ from app.core.settings import get_settings
 from app.db.models import TutorSession
 from app.services.tutor.policy import TutorState
 from app.services.tutor.twin import make_twin
+from app.services import topics
 from app.services.verifier.algebra import misconceptions
 
 _UUID = re.compile(r"^[0-9a-fA-F-]{36}$")
@@ -96,6 +97,7 @@ def build_notebook(db: Session, student_id: str) -> dict:
         "fixed_alone": alone,
         "groups": ordered,
         "checklist": [g["tip"] for g in ordered[:5]],
+        "topics": topics.summarise([(s.question, TutorState.from_json(s.state)) for s in sessions]),
     }
 
 

@@ -9,7 +9,8 @@ import re
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _HINGLISH = re.compile(
     r"\b(nahi|nahin|samajh|samjh|mujhe|mujhko|kya|kyun|kaise|hai|hain|bata|batao|dijiye|"
-    r"pata|aap|mera|meri|karna|kiya|kar|raha|rahi|toh|abhi|thoda|madad)\b",
+    r"pata|aap|mera|meri|karna|kiya|kar|raha|rahi|toh|abhi|thoda|madad|"
+    r"hal|kijiye|kijie|karein|nikalo|nikaliye|sawal|prashn|samikaran|dikhaiye|likhiye)\b",
     re.IGNORECASE,
 )
 
@@ -45,6 +46,9 @@ _T = {
         "गलती कहाँ से शुरू होती है, यह आप ढूँढ चुके हैं।",
         "resolve": "हाँ, अब यह पंक्ति सही है। बहुत बढ़िया।",
         "twin": " अब इसे अपने आप हल कीजिए:",
+        "all_ok": "सब कुछ सही है। मैंने हर कदम जाँचा और हर कदम पिछले कदम से सही निकलता है। कोई गलती नहीं। शाबाश!",
+        "partly": "जितनी पंक्तियाँ मैं जाँच सका, उनमें कोई गलती नहीं मिली, पर सारी पंक्तियाँ नहीं जाँच सका। बाकी शिक्षक से दिखवा लीजिए।",
+        "cannot": "मैं इस हल को जाँच नहीं सका, इसलिए नहीं बता सकता कि गलती कहाँ है।",
     },
     "hinglish": {
         1: "{p} tak sab theek hai. Line {n} ko dhyan se dobara dekhiye: "
@@ -63,6 +67,9 @@ _T = {
         "galti kahan se shuru hoti hai ye aap dhoondh chuke hain.",
         "resolve": "Haan, ab ye line sahi hai. Bahut badhiya.",
         "twin": " Ab isse khud solve kijiye:",
+        "all_ok": "Sab kuch sahi hai. Maine har step check kiya aur har step pichhle step se sahi nikalta hai. Koi galti nahi. Shabaash!",
+        "partly": "Jitni lines main check kar saka, unmein koi galti nahi mili, par saari lines check nahi ho payin. Baaki teacher se dikhwa lijiye.",
+        "cannot": "Main is solution ko check nahi kar saka, isliye nahi bata sakta ki galti kahan hai.",
     },
 }
 
@@ -86,3 +93,22 @@ def local_draft(
 
 def twin_intro(lang: str) -> str:
     return _T.get(lang, {}).get("twin", " Now try this one on your own:")
+
+
+_OUTCOME_EN = {
+    "all_ok": "Everything is correct. I checked every step and each one follows from the one before. "
+    "No mistakes. Well done!",
+    "partly": "I found no mistake in the lines I could check, but I could not check all of them. "
+    "Ask your teacher to look at the rest.",
+    "cannot": "I could not check this working, so I can't say where it goes wrong.",
+}
+
+
+def outcome_message(lang: str, key: str) -> str:
+    """The closing message when no broken line was found, in the student's language."""
+    return _T.get(lang, {}).get(key) or _OUTCOME_EN[key]
+
+
+def detect_question_lang(question: str | None, lines: list[str]) -> str:
+    """Language of the question (the student's own words), used from the very first message."""
+    return detect_lang(f"{question or ''} {' '.join(lines)}", "en")

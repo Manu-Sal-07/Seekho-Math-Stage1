@@ -35,3 +35,10 @@ Short answers to "why did you do it that way?", one per decision.
 - The photo stage is centred on a blurred copy of the page. The tutor is one frosted-glass panel (blur, saturation, bright rim, soft sheen), with iMessage-style bubbles and a round send button. A floating pill holds the hint level and the exits.
 - Read-aloud plays one voice at a time. Pressing the same message again stops it; a slow request that was replaced by a newer press drops its audio, so presses can never stack.
 - A practice ("twin") problem can be answered with a photo or typed lines. Both go through the same read, confirm, verify and tutor path, with the practice problem as the question, so a student who gets it right sees "Everything is correct" and one who does not gets the same hints.
+
+## Quadratic-formula working, language of the question, scan animation
+
+- **Why a correct-looking quadratic page said "could not check".** The question ended in "using quadratic formula", which the question parser did not understand, and the lines `x = (-b ± ...)/2a` continued onto a second line with `= (-7 ± ...)/4`, which the line parser did not support. Without a question and a parsed line, the verifier refuses to accuse, so the page was reported as unchecked. Fixed by stripping "by/using/with/via…" tails from the question, parsing `±`, `+\-` and `+/-` as two roots, and attaching a continuation line to the previous `x = …` line.
+- **Naming the slip.** If the roots a line gives are the roots of ax² − bx + c, the tutor names the misconception `QF_NEG_B_SIGN` (forgetting that −b is +7 when b = −7) and shows the corrected line built from the question's own coefficients. The twin problem has the same trap.
+- **Reply language follows the question.** The question's script and word list pick English, Hindi or Hinglish. Templates exist in all three, the model is told to keep the draft's language, and the closing messages follow it too.
+- **Scanning animation.** While a page is read or checked, the student's own photo is shown with a sweeping beam and plain status lines. It is turned off for people who prefer reduced motion.

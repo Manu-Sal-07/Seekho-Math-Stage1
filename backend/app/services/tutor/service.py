@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Turn, TutorSession
 from app.providers.router import ModelRouter
 from app.services.tutor import wording
-from app.services.tutor.lang import detect_lang, twin_intro
+from app.services.tutor.lang import detect_lang, detect_question_lang, outcome_message, twin_intro
 from app.services.tutor.policy import TutorState, classify_reply, next_move, opening_move
 from app.services.tutor.twin import make_practice, make_twin
 from app.services.verifier.algebra import misconceptions
@@ -49,7 +49,7 @@ def _tutor_words(router, s: TutorSession, move, student_text: str = "") -> tuple
         router,
         move,
         break_line=st.break_line,
-        prev_line=private.get("ref_line", st.break_line - 1),
+        prev_line=private.get("ref_line") or max(st.break_line - 1, 0),
         kind=st.kind,
         misconception=misconceptions().get(st.misconception_id or ""),
         correct_step=private.get("correct_step"),
@@ -74,14 +74,10 @@ def start_session(
         db.add(s)
         db.flush()
         db.refresh(s)
-        msg = {
-            "all_steps_check_out": "Everything is correct. I checked every step and each one follows "
-            "from the one before. No mistakes. Well done!",
-            "partly_checked": "I found no mistake in the lines I could check, but I could not "
-            "check all of them. Ask your teacher to look at the rest.",
-        }.get(
-            result["overall"], "I could not check this working, so I can't say where it goes wrong."
-        )
+        lang = detect_question_lang(question, lines)
+        s.private = {"lang": lang}
+        key = {"all_steps_check_out": "all_ok", "partly_checked": "partly"}.get(result["overall"], "cannot")
+        msg = outcome_message(lang, key)
         if result["overall"] in ("all_steps_check_out", "partly_checked"):
             s.twin_problem = make_practice(question, _twin_seed(s.id, 0))
         _add_turn(db, s, "tutor", msg, source="template")
@@ -94,7 +90,11 @@ def start_session(
         misconception_id=internal.get("misconception_id"),
     )
     s.state = st.to_json()
-    s.private = {**result.get("private", {}), "ref_line": internal.get("ref_line", 0)}
+    s.private = {
+        **result.get("private", {}),
+        "ref_line": internal.get("ref_line", 0),
+        "lang": detect_question_lang(question, lines),
+    }
     db.add(s)
     db.flush()
     db.refresh(s)

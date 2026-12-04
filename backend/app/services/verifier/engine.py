@@ -19,7 +19,7 @@ import sympy as sp
 
 from app.services.verifier import algebra
 from app.services.verifier.models import FirstBreak, LineVerdict, Overall, VerifyResult
-from app.services.verifier.parse import Parsed, ParseError, parse_line, parse_question
+from app.services.verifier.parse import EqP, Parsed, ParseError, parse_line, parse_question
 
 _SUBSCRIPT_NUM = re.compile(r"^([A-Za-z])_(\d+)$")
 
@@ -32,6 +32,7 @@ class _Ctx:
     known: dict[sp.Symbol, sp.Expr] = field(default_factory=dict)
     gap: bool = False
     question: Parsed | None = None
+    qf_line: int = 0  # line number of a confirmed 'x = (-b ± sqrt(b^2-4ac))/(2a)'
 
 
 def _add_to_pool(ctx: _Ctx, p: Parsed) -> None:
@@ -116,6 +117,37 @@ def _substitution_check(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome | None:
 _A, _B, _C = (sp.Symbol(s, real=True) for s in "abc")
 
 
+def _quadratic_of(q: Parsed | None):
+    """(x, a, b, c) for a question like 2x^2 - 7x + 3 = 0, else None."""
+    if q is None or q.kind != "eq":
+        return None
+    xs = [s for s in q.symbols() if s.name not in "abc"]
+    if len(xs) != 1:
+        return None
+    try:
+        coeffs = sp.Poly(q.eqs[0].d, xs[0]).all_coeffs()
+    except sp.PolynomialError:
+        return None
+    if len(coeffs) != 3:
+        return None
+    return xs[0], *coeffs
+
+
+def _neg_b_slip(cur: Parsed, ctx: _Ctx) -> dict | None:
+    """The roots written are those of ax^2 - bx + c: the student used b where the formula needs -b."""
+    quad = _quadratic_of(ctx.question)
+    if quad is None or cur.kind not in ("eq", "or") or not ctx.qf_line:
+        return None
+    x, a, b, c = quad
+    if b == 0 or {q.lhs for q in cur.eqs} != {x}:
+        return None
+    flipped = parse_line(f"{a}*{x.name}^2 + {-b}*{x.name} + {c} = 0")
+    sol_flipped, sol_cur = algebra.solution_set(flipped), algebra.solution_set(cur)
+    if sol_flipped and sol_cur and algebra.compare_sets(sol_flipped, sol_cur) == "equal":
+        return {"misconception_id": "QF_NEG_B_SIGN", "ref_line": ctx.qf_line}
+    return None
+
+
 def _quadratic_setup(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome | None:
     """Quadratic-formula working: 'a = 2, b = -7, c = 3' and 'x = (-b ± sqrt(b^2-4ac))/(2a)'.
 
@@ -147,6 +179,7 @@ def _quadratic_setup(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome | None:
         direct = _is_zero(got[0] - want[0]) and _is_zero(got[1] - want[1])
         swapped = _is_zero(got[0] - want[1]) and _is_zero(got[1] - want[0])
         if direct or swapped:
+            ctx.qf_line = n
             return _Outcome("ok", keep_ref=True)
     return None
 
@@ -171,7 +204,7 @@ def _check_equations(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
             rel = "equal" if same else "different"
         if rel == "equal":
             return _Outcome("ok")
-        kind, internal = "not_equivalent", {}
+        kind, internal = "not_equivalent", _neg_b_slip(cur, ctx) or {}
         if rel == "lost":
             kind, internal = "lost_root", {"misconception_id": "LOST_ROOT"}
         elif ref.kind == "eq" and cur.kind == "eq":
@@ -228,6 +261,18 @@ def _break(kind: str, n: int, prev_no: int, internal: dict) -> _Outcome:
     return _Outcome("break", kind=kind, summary=text, internal=internal)
 
 
+def _attach_continuation(cur: Parsed, prev: Parsed | None) -> Parsed:
+    """'= (-7 ± 5)/4' under 'x = ...' means x = (-7 + 5)/4 or x = (-7 - 5)/4."""
+    if cur.kind != "expr" or not cur.continuation or prev is None or prev.kind not in ("eq", "or"):
+        return cur
+    lhs = {q.lhs for q in prev.eqs}
+    if len(lhs) != 1 or not next(iter(lhs)).is_Symbol:
+        return cur
+    var = next(iter(lhs))
+    eqs = [EqP(var, e, [], []) for e in cur.exprs]
+    return Parsed("eq" if len(eqs) == 1 else "or", eqs=eqs, text=cur.text)
+
+
 def _check_line(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
     for check in (_formula_check, _substitution_check, _quadratic_setup):
         out = check(cur, ctx, n)
@@ -254,6 +299,7 @@ def verify(question: str | None, lines: list[str]) -> VerifyResult:
     verdicts: list[LineVerdict] = []
     first_break: FirstBreak | None = None
     notes: list[str] = []
+    prev: Parsed | None = None
 
     for n, raw in enumerate(lines, start=1):
         try:
@@ -261,6 +307,11 @@ def verify(question: str | None, lines: list[str]) -> VerifyResult:
         except ParseError as exc:
             verdicts.append(LineVerdict(line_no=n, status="unverifiable", note=str(exc)))
             ctx.gap = True
+            continue
+        cur = _attach_continuation(cur, prev)
+        prev = cur
+        if cur.kind == "expr" and len(cur.exprs) > 1:
+            verdicts.append(LineVerdict(line_no=n, status="unverifiable", note="two values in one line"))
             continue
         out = _check_line(cur, ctx, n)
         if out.status == "break" and ctx.gap:
@@ -272,7 +323,7 @@ def verify(question: str | None, lines: list[str]) -> VerifyResult:
                 line_no=n,
                 kind=out.kind,
                 summary=out.summary,
-                internal={**out.internal, "ref_line": ctx.ref_no},
+                internal={"ref_line": ctx.ref_no, **out.internal},
             )
             verdicts.append(LineVerdict(line_no=n, status="break"))
             break
@@ -318,6 +369,6 @@ def verify_job(payload: dict) -> dict:
         qp = parse_question(question) if question else None
         ref = parse_line(lines[ref_line - 1]) if ref_line else qp
         formula = next((f for f in algebra.formulas() if f["id"] == internal.get("formula")), None)
-        step = correct_step(ref, internal, formula)
+        step = correct_step(ref, internal, formula, qp)
         out["private"] = {"correct_step": step, "secrets": secret_strings(qp, step)}
     return out

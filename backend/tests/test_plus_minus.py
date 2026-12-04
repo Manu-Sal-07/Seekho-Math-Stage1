@@ -38,3 +38,22 @@ def test_sign_slip_after_plus_minus_is_found():
 def test_practice_problem_has_the_same_shape_and_is_new():
     text = make_practice(Q, 7)
     assert text and text != Q and text.startswith("Solve") and text.endswith("by formula")
+
+
+def test_photo_case_forgot_the_sign_of_b_is_found_and_named():
+    # "using quadratic formula" in the question, a "= ..." line under the formula, b = -7 used as -7
+    from app.services.verifier.engine import verify_job
+
+    lines = [
+        "2x^2 - 7x + 3",
+        "ax^2 + bx + c = 0",
+        "a = 2, b = -7, c = 3",
+        "x = (-b ± sqrt(b^2 - 4ac))/(2a)",
+        "= (-7 ± sqrt(49 - 24))/4",
+        "x = (-7 ± 5)/4",
+    ]
+    out = verify_job({"question": "Solve 2x^2 - 7x + 3 = 0 using quadratic formula", "lines": lines, "want_private": True})
+    brk = out["first_break"]
+    assert brk["line_no"] == 5 and brk["internal"]["misconception_id"] == "QF_NEG_B_SIGN"
+    assert brk["internal"]["ref_line"] == 4
+    assert out["private"]["correct_step"].startswith("x = (7")

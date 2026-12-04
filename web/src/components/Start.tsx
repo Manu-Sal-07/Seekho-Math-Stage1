@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type ReadResponse } from "../api/client";
 import { typedRead } from "../typed";
+import { Scan } from "./Scan";
 import { Alert, Button } from "./ui";
 
 type Props = { onRead: (r: ReadResponse, photo: string | null) => void };
@@ -26,18 +27,22 @@ export function Start({ onRead }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [working, setWorking] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     setError(null);
+    const url = URL.createObjectURL(file);
+    setPreview(url);
     try {
-      onRead(await api.read(file), URL.createObjectURL(file));
+      onRead(await api.read(file), url);
     } catch (e) {
       setError(`${(e as Error).message} You can type your lines instead.`);
       setMode("type");
     } finally {
       setBusy(false);
+      setPreview(null);
     }
   }
 
@@ -76,7 +81,18 @@ export function Start({ onRead }: Props) {
         ))}
       </div>
 
-      {mode === "photo" ? (
+      {mode === "photo" && busy && preview ? (
+        <Scan
+          photo={preview}
+          steps={[
+            "Finding your lines…",
+            "Reading your handwriting…",
+            "Checking it with a second reader…",
+            "Almost there…",
+          ]}
+          className="py-2"
+        />
+      ) : mode === "photo" ? (
         <section className="flex flex-col gap-3">
           <label
             className={`graph grid cursor-pointer place-items-center rounded-page border-2 border-dashed border-pen/50 px-6 py-12 text-center transition-colors hover:border-pen focus-within:border-pen ${busy ? "opacity-70" : ""}`}

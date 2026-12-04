@@ -303,6 +303,9 @@ def _parse_plus_minus(raw: str) -> Parsed:
     if len(_PM.findall(raw)) != 1:
         raise ParseError("only one ± per line is supported")
     both = [parse_line(_PM.sub(sign, raw)) for sign in ("+", "-")]
+    if all(q.kind == "expr" and q.continuation for q in both):
+        # "= (-7 ± 5)/4": two values; the verifier attaches them to the line above (x = ...)
+        return Parsed("expr", exprs=[both[0].exprs[0], both[1].exprs[0]], continuation=True, text=raw)
     if not all(q.kind == "eq" for q in both) or both[0].eqs[0].lhs != both[1].eqs[0].lhs:
         raise ParseError("± is only supported in an equation like x = ...")
     return Parsed("or", eqs=[both[0].eqs[0], both[1].eqs[0]], text=raw)
@@ -368,7 +371,7 @@ def parse_question(text: str) -> Parsed | None:
     if not text or not text.strip():
         return None
     s = _QUESTION_VERB.sub("", text.strip(), count=1)
-    s = re.sub(r"\bby\b.*$", "", s, flags=re.IGNORECASE)  # "by formula", "by splitting"
+    s = re.sub(r"\b(?:by|using|with|via|through|applying)\b.*$", "", s, flags=re.IGNORECASE)  # "by formula", "using the quadratic formula"
     s = re.sub(r"\bfor\s+[a-z]\b", "", s, flags=re.IGNORECASE)
     try:
         return parse_line(s.strip(" .:"))

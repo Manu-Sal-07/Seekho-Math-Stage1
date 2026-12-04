@@ -5,6 +5,7 @@ import {
   type ReadResponse,
   type SessionView,
 } from "../api/client";
+import { Scan } from "./Scan";
 import { Alert, Button } from "./ui";
 
 type Props = {
@@ -75,6 +76,18 @@ export function Confirm({ read, photo, onBack, onStarted }: Props) {
 
   return (
     <>
+      {busy && photo && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-paper/80 p-4 backdrop-blur-md">
+          <Scan
+            photo={photo}
+            steps={[
+              "Comparing each step with the one before…",
+              "Looking for the first slip…",
+              "Getting your hint ready…",
+            ]}
+          />
+        </div>
+      )}
       <section className="pt-2">
         <h1 className="text-3xl leading-tight font-semibold tracking-tight">
           Is this what you wrote?

@@ -26,10 +26,25 @@ def _collected(q: EqP) -> str:
     return _eq_text(d, sp.Integer(0))
 
 
-def correct_step(ref: Parsed | None, internal: dict, formula: dict | None = None) -> str | None:
+def _neg_b_step(question: Parsed) -> str | None:
+    """x = (-b ± sqrt(b^2 - 4ac))/(2a) with the numbers put in, e.g. x = (7 ± sqrt(49 - 24))/4."""
+    from app.services.verifier.engine import _quadratic_of
+
+    quad = _quadratic_of(question)
+    if quad is None:
+        return None
+    x, a, b, c = quad
+    return f"{x.name} = ({-b} ± sqrt({b * b} - {4 * a * c}))/{2 * a}"
+
+
+def correct_step(
+    ref: Parsed | None, internal: dict, formula: dict | None = None, question: Parsed | None = None
+) -> str | None:
     """The right version of the line the student broke, written as one line. None if unknown."""
     if formula:
         return f"{formula['lhs']} = {formula['correct'].replace('*', '')}"
+    if internal.get("misconception_id") == "QF_NEG_B_SIGN" and question is not None:
+        return _neg_b_step(question)
     if ref is None:
         return None
     if ref.kind == "expr":

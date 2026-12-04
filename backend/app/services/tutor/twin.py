@@ -58,7 +58,20 @@ def _trig(rng: random.Random) -> str:
     return f"Evaluate {rng.randint(2, 5)} sin 30 deg + {rng.randint(2, 5)} cos 60 deg"
 
 
+def _qf_neg_b(rng: random.Random) -> str:
+    """A x^2 - B x + C = 0 with positive A, B, C and rational roots, to be solved by the formula."""
+    for _ in range(40):
+        a, r, m = rng.choice([1, 2, 3]), rng.randint(1, 4), rng.randint(1, 6)
+        if a > 1 and m % a == 0:
+            continue
+        if a == 1 and m == r:
+            continue
+        return f"Solve {_poly_text([a, -(m + a * r), m * r])} = 0 using the quadratic formula"
+    return "Solve x^2 - 5x + 6 = 0 using the quadratic formula"
+
+
 GENERATORS = {
+    "QF_NEG_B_SIGN": _qf_neg_b,
     "SQ_OF_SUM": lambda r: _sq_of_sum(r, 1),
     "SQ_OF_DIFF": lambda r: _sq_of_sum(r, -1),
     "SIGN_ON_TRANSPOSE": _sign_transpose,

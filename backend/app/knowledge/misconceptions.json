@@ -79,5 +79,14 @@
     "student_belief": "a/b + c/d = (a + c)/(b + d)",
     "counter_check": "Try 1/2 + 1/2: that is one whole, but (1 + 1)/(2 + 2) is 2/4, only half.",
     "probe_question": "What must be true about the bottoms (denominators) before you can add two fractions?"
+  },
+  {
+    "id": "QF_NEG_B_SIGN",
+    "name": "Used b instead of -b in the quadratic formula",
+    "chapter": "quadratic",
+    "student_belief": "when b = -7, the '-b' in the formula is -7",
+    "counter_check": "Try b = -3: the formula needs -b. Is -(-3) equal to -3, or to 3?",
+    "probe_question": "The formula starts with -b. Here b is a negative number. What is -b when b is negative?",
+    "error_type": "misconception"
   }
 ]

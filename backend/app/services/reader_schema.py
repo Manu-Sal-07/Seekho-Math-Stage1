@@ -23,6 +23,7 @@ class ReadResult(BaseModel):
     question_text: str = ""
     lines: list[ReadLine] = Field(default_factory=list)
     non_math_text: list[str] = Field(default_factory=list)
+    other_questions: list[str] = Field(default_factory=list)
 
 
 LineStatus = Literal["agreed", "disputed", "single_reader"]
@@ -57,6 +58,7 @@ class ReadResponse(BaseModel):
     question_text: str
     lines: list[ReconciledLine]
     non_math_text: list[str] = Field(default_factory=list)
+    other_questions: list[str] = Field(default_factory=list)
     readers: ReaderInfo
     warnings: list[str] = Field(default_factory=list)
     cached: bool = False

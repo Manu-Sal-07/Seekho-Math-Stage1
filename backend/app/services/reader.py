@@ -105,6 +105,7 @@ class Reader:
             question_text=primary.question_text,
             lines=lines,
             non_math_text=primary.non_math_text,
+            other_questions=primary.other_questions,
             readers=ReaderInfo(
                 primary=primary_used.label,
                 secondary=secondary_used.label if secondary_used else None,
@@ -112,6 +113,11 @@ class Reader:
             ),
             warnings=warnings,
         )
+        if resp.other_questions:
+            resp.warnings.append(
+                "This page has more than one question. Only the first one is checked; "
+                "take a separate photo for the others."
+            )
         cache_file.write_text(resp.model_dump_json(), encoding="utf-8")
         log.info("read %s lines=%d primary=%s secondary=%s", image.sha256[:8], len(lines),
                  primary_used.label, secondary_used.label if secondary_used else None)  # fmt: skip

@@ -25,3 +25,10 @@ def test_a_wrong_factor_in_a_comma_list_is_found():
     lines = ["x^2 - 5*x + 6 = 0", "(x - 2)*(x - 3) = 0", "x - 2 = 0, x - 4 = 0"]
     r = verify(QUAD_Q, lines)
     assert r.first_break and r.first_break.line_no == 3
+
+
+def test_reader_response_carries_other_questions():
+    from app.services.reader_schema import ReadResult
+
+    r = ReadResult(question_text="Solve x+y=14", other_questions=["Eval 2 sin 30"])
+    assert r.other_questions == ["Eval 2 sin 30"]

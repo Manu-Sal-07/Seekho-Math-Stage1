@@ -75,6 +75,11 @@ def draft(
     if move.action == "resolve":
         return "Yes, that line works now. Nicely fixed."
     lv = move.level
+    if lv == 1 and kind == "formula_wrong":
+        return (
+            f"Take another careful look at the formula you wrote in line {n}. "
+            "Does it match the one in your book?"
+        )
     if lv == 1:
         return (
             f"Everything up to {p} checks out. Take another careful look at "

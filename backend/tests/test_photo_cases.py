@@ -1,0 +1,27 @@
+"""Cases taken from real handwritten pages (the photos themselves are not in the repo)."""
+
+from app.services.verifier.engine import verify
+
+AP_Q = "Find the 20th term of 3, 8, 13"
+QUAD_Q = "Solve x^2 - 5*x + 6 = 0"
+
+
+def test_defining_a_new_value_is_not_a_mistake():
+    r = verify(AP_Q, ["a = 3", "d = 8 - 3 = 5", "n = 20", "a_n = a + (n-1)*d"])
+    assert r.first_break is None
+
+
+def test_ap_formula_without_n_minus_1_is_found_on_its_own_line():
+    r = verify(AP_Q, ["a = 3", "d = 8 - 3 = 5", "n = 20", "a_n = a + n*d", "a_20 = 3 + 20*(5)"])
+    assert r.first_break and r.first_break.line_no == 4 and r.first_break.kind == "formula_wrong"
+
+
+def test_factors_listed_with_a_comma_are_checked_as_roots():
+    lines = ["x^2 - 5*x + 6 = 0", "(x - 2)*(x - 3) = 0", "x - 2 = 0, x - 3 = 0", "x = 2, x = 3"]
+    assert verify(QUAD_Q, lines).overall == "all_steps_check_out"
+
+
+def test_a_wrong_factor_in_a_comma_list_is_found():
+    lines = ["x^2 - 5*x + 6 = 0", "(x - 2)*(x - 3) = 0", "x - 2 = 0, x - 4 = 0"]
+    r = verify(QUAD_Q, lines)
+    assert r.first_break and r.first_break.line_no == 3

@@ -356,6 +356,10 @@ def parse_line(raw: str) -> Parsed:
         and all(q.rhs.is_number for q in flat)
     ):
         return Parsed("or", eqs=flat, text=raw)  # "x = 2, x = 3" lists solutions
+    one_unknown = set().union(*(q.d.free_symbols for q in flat))
+    if len(flat) > 1 and len(one_unknown) == 1:
+        # "x - 2 = 0, x - 3 = 0": factors set to zero, each one a way to be a root
+        return Parsed("or", eqs=flat, text=raw)
     return Parsed("and", eqs=flat, text=raw)
 
 

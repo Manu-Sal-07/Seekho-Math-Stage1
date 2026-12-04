@@ -212,6 +212,14 @@ def _check_equations(cur: Parsed, ctx: _Ctx, n: int) -> _Outcome:
         return _break(kind, n, prev_no, internal)
 
     # (b) otherwise use the earlier equations (linear systems, substitution).
+    pool_syms = set().union(*(d.free_symbols for d in ctx.pool)) if ctx.pool else set()
+    if cur.kind == "eq" and not syms_cur <= pool_syms:
+        # A new unknown is being introduced (n = 20, d = 5): a definition, not a step from the
+        # earlier lines, so there is nothing to compare it with. Remember a plain number for later.
+        q = cur.eqs[0]
+        if q.lhs.is_Symbol and q.rhs.is_number:
+            ctx.known[q.lhs] = q.rhs
+        return _Outcome("unverifiable", note="introduces a new value, nothing to compare it with")
     if cur.kind == "eq":
         verdict = algebra.in_linear_span(cur.eqs[0].d, ctx.pool)
         if verdict is True:

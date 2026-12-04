@@ -35,3 +35,10 @@ def test_verdicts_follow_how_often_the_page_needed_real_help():
 def test_weakest_topic_is_listed_first():
     rows = [("Find sin 30", st())] * 3 + [("Solve x^2 = 4", st(2, "needs_teacher", 5))] * 3
     assert [t["topic"] for t in topics.summarise(rows)] == ["Quadratic equations", "Trigonometry"]
+
+
+def test_a_page_that_could_not_be_checked_counts_for_nothing():
+    q = "Solve 5x - 7 = 2x + 8"
+    unchecked = st()
+    unchecked.kind = "unchecked"
+    assert topics.summarise([(q, unchecked)] * 5) == []

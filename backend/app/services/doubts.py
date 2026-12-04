@@ -71,6 +71,8 @@ def live(db: Session, code: str) -> Doubt | None:
 
 
 def _label(st: TutorState) -> tuple[str, str]:
+    if st.kind == "unchecked":
+        return "open", "tried it, but the page could not be checked"
     if st.status == "resolved":
         return ("alone", "fixed it on their own") if st.level <= 2 else ("hints", "got there with hints")
     if st.status == "needs_teacher":

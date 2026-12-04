@@ -74,3 +74,30 @@ Short answers to "why did you do it that way?", one per decision.
 - **Ownership.** A session with a student id answers only to that id. Sessions without one (the typed demo, the old tests) stay open as before.
 - **Live sync is polling, not a socket.** An open tutoring session asks for its state every 3 seconds while the tab is visible, and straight away when the tab comes back. Polling needs no extra infrastructure and works through any proxy; a reply from another device appears in a few seconds. The version column already makes two simultaneous replies safe: the second gets a 409 and reloads. Server-sent events would make it instant, and are the next step if this mattered more.
 - **Tablet.** No special mode: the pen pad already takes finger, stylus and mouse, so a tablet joined to the same student is just another device on the same chat.
+
+
+## Talking to the tutor
+
+- **Loop.** Listen, stop when the student has been quiet for 1.3 s after speaking, send, answer aloud, listen again. Two silences in a row end it, and so does the end of the session or leaving the page. Silence is detected in the browser (RMS against the room's own noise floor from the first 400 ms) and **nothing is uploaded or paid for when nobody spoke**.
+- **Spoken maths.** Speech-to-text writes words ("five x minus two x equals eight plus seven"). A small rule-based converter (`tutor/spoken.py`) turns that into a line only when it is clearly maths, and the reply then goes through the normal checker. If it is not clearly maths, the words are treated as an explanation, as before.
+- **Bug found by testing.** The recorder's MIME type carried a codec suffix the speech provider rejects, so every real recording would have failed. The server now sends the bare type, with a test.
+- **Honest limit.** Each turn is record, upload, transcribe, reason, synthesise, so it feels like a quick phone call with pauses, not simultaneous talk. Streaming speech would need a different provider and was not attempted.
+
+## Security pass
+
+- **Edge middleware** (`core/security.py`): hardening headers on every response, per-client rate limits on the routes that cost quota (read, voice, session, pairing, doubts), an early 413 for oversized bodies, a proxy-aware client key (only trusted when configured), CORS now lists `X-Student-Id`, and old page photos are purged by the retention setting that existed but was never used.
+- **Left as is, on purpose.** No login: the random student id is a bearer secret (cost and alternatives are in the notebook section). The limiter is per process. HTTPS and authentication in front of the service belong to the host.
+- **Prompt injection.** Unchanged: text in a photo or a message is data; the model never decides correctness, never sees the final answer, and its output passes the response contract.
+
+## Doubts shared between friends
+
+- **What is shared.** Only the question text, through an 8-character code or `/?doubt=CODE` link that expires in 7 days and can be deleted by the owner (friends keep their own sessions). A friend's attempt is a normal tutor session tagged with the doubt, so there is no second tutor path.
+- **What the owner sees.** "Friend 1 fixed it on their own / got there with hints / got stuck / still working", from the session's stored outcome. Never the friend's lines, chat or id (a test checks this). Friends are numbered per doubt.
+- **Abuse limits.** A question must contain a number and a maths operator or keyword, no links or addresses, 300 characters, at most 20 open doubts per student, and creation is rate-limited. Anyone holding the link can open it (bearer link), and there is no moderation beyond that.
+- **Not built.** Friend lists, chat, leaderboards. Comparing students is not what a Class 10 learner needs and would raise consent questions.
+
+## Topic strength
+
+- **Topic from words, not a model.** Rules on the question text pick one of ten Class 10 topics, so it is repeatable and free. Unrecognised questions are left out rather than guessed.
+- **A verdict needs three pages.** Below that it says how many more to try. After that, "good at this" means at least 70% of pages needed little or no help (nothing wrong, or fixed by level 2), under 40% says "needs more practice". The thresholds are judgement, not calibrated on data.
+- **Unchecked pages count for nothing.** Found while testing doubts: a page the checker could not read was stored as resolved, which would have read as "no mistakes". It is now marked `unchecked` and excluded from topics and from doubt outcomes.

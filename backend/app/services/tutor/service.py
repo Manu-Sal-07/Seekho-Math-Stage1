@@ -72,7 +72,11 @@ def start_session(
     brk = result.get("first_break")
     s = TutorSession(question=question, lines=lines, state={}, private={}, student_id=student_id)
     if brk is None:
-        s.state = TutorState(break_line=0, kind="none", status="resolved").to_json()
+        checked = result["overall"] in ("all_steps_check_out", "partly_checked")
+        # "unchecked" keeps a page the checker could not read out of any score or progress count
+        s.state = TutorState(
+            break_line=0, kind="none" if checked else "unchecked", status="resolved"
+        ).to_json()
         db.add(s)
         db.flush()
         db.refresh(s)

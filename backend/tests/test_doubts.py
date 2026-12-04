@@ -80,3 +80,15 @@ def test_an_unknown_doubt_code_on_a_session_is_ignored(client):  # noqa: F811
     me = str(uuid.uuid4())
     r = client.post("/api/session", json={"question": Q, "lines": GOOD, "doubt_code": "NOPE1234"}, headers=H(me))
     assert r.status_code == 200
+
+
+def test_an_unreadable_attempt_is_not_reported_as_solved(client):  # noqa: F811
+    owner, friend = str(uuid.uuid4()), str(uuid.uuid4())
+    code = _share(client, owner)
+    client.post(
+        "/api/session",
+        json={"question": Q, "lines": ["!!! ???"], "doubt_code": code},
+        headers=H(friend),
+    )
+    a = client.get("/api/doubts/mine", headers=H(owner)).json()[0]["attempts"][0]
+    assert a["outcome"] == "open" and "could not be checked" in a["label"]

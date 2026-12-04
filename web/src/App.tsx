@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { api, type ReadResponse, type SessionView } from "./api/client";
+import {
+  api,
+  setPendingDoubt,
+  type ReadResponse,
+  type SessionView,
+} from "./api/client";
+import { typedRead } from "./typed";
+import { Doubts } from "./components/Doubts";
 import { adoptStudent } from "./student";
 import { Devices } from "./components/Devices";
 import { Chat } from "./components/Chat";
@@ -12,6 +19,7 @@ import { Logo, Stepper } from "./components/ui";
 type Step =
   | { name: "start" }
   | { name: "mistakes" }
+  | { name: "doubts" }
   | { name: "confirm"; read: ReadResponse; photo: string | null }
   | {
       name: "chat";
@@ -25,6 +33,25 @@ type Step =
 export default function App() {
   const [step, setStep] = useState<Step>({ name: "start" });
   const [devices, setDevices] = useState(false);
+  const [incoming, setIncoming] = useState<{
+    code: string;
+    question: string;
+    mine: boolean;
+  } | null>(null);
+
+  // a link like /?doubt=ABCD2345 opens a question a friend shared
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get("doubt");
+    if (!code) return;
+    history.replaceState(null, "", "/");
+    api
+      .lookDoubt(code)
+      .then((d) => {
+        setIncoming(d);
+        setStep({ name: "doubts" });
+      })
+      .catch(() => undefined);
+  }, []);
 
   // a link like /?link=123456 joins this device to the one that made the code
   useEffect(() => {
@@ -55,6 +82,10 @@ export default function App() {
     });
   }
 
+  const toStart = () => {
+    setPendingDoubt(null);
+    setStep({ name: "start" });
+  };
   const current = step.name === "start" ? 0 : step.name === "confirm" ? 1 : 2;
 
   return (
@@ -62,11 +93,7 @@ export default function App() {
       <MathBar />
       {devices && <Devices onClose={() => setDevices(false)} />}
       <header className="no-print flex items-center justify-between gap-4 py-4">
-        <button
-          type="button"
-          onClick={() => setStep({ name: "start" })}
-          aria-label="Start over"
-        >
+        <button type="button" onClick={toStart} aria-label="Start over">
           <Logo />
         </button>
         <div className="flex items-center gap-3">
@@ -77,7 +104,9 @@ export default function App() {
           >
             My mistakes
           </button>
-          {step.name !== "mistakes" && <Stepper current={current} />}
+          {step.name !== "mistakes" && step.name !== "doubts" && (
+            <Stepper current={current} />
+          )}
         </div>
       </header>
 
@@ -87,6 +116,23 @@ export default function App() {
             onRead={(read, photo) => setStep({ name: "confirm", read, photo })}
             onResume={resume}
             onDevices={() => setDevices(true)}
+            onDoubts={() => {
+              setIncoming(null);
+              setStep({ name: "doubts" });
+            }}
+          />
+        )}
+        {step.name === "doubts" && (
+          <Doubts
+            incoming={incoming}
+            onBack={toStart}
+            onTry={(q) =>
+              setStep({
+                name: "confirm",
+                read: typedRead(q, [""]),
+                photo: null,
+              })
+            }
           />
         )}
         {step.name === "mistakes" && (

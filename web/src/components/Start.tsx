@@ -9,6 +9,7 @@ type Props = {
   onRead: (r: ReadResponse, photo: string | null) => void;
   onResume: (id: string) => Promise<void>;
   onDevices: () => void;
+  onDoubts: () => void;
 };
 
 const EXAMPLES = [
@@ -32,7 +33,7 @@ const LABEL = {
   needs_teacher: "Ask your teacher",
 } as const;
 
-export function Start({ onRead, onResume, onDevices }: Props) {
+export function Start({ onRead, onResume, onDevices, onDoubts }: Props) {
   const [recent, setRecent] = useState<RecentSession[]>([]);
   useEffect(() => {
     api
@@ -283,6 +284,13 @@ export function Start({ onRead, onResume, onDevices }: Props) {
         onClick={onDevices}
       >
         Use on another device
+      </button>
+      <button
+        type="button"
+        className="self-start min-h-11 text-sm font-medium text-pen underline"
+        onClick={onDoubts}
+      >
+        Share a doubt with friends
       </button>
 
       <section aria-labelledby="ex" className="mt-2">

@@ -57,7 +57,33 @@ export type RecentSession = {
   updated_at: string;
 };
 
+export type TopicStat = {
+  topic: string;
+  tries: number;
+  clean: number;
+  slips: number;
+  status: "new" | "strong" | "building" | "practise";
+  advice: string;
+};
+
+export type DoubtAttempt = { who: string; outcome: string; label: string };
+export type Doubt = {
+  code: string;
+  question: string;
+  expired: boolean;
+  expires_at: string;
+  friends: number;
+  attempts: DoubtAttempt[];
+};
+
+let pendingDoubt: string | null = null;
+/** The next page that is checked counts as an attempt at this friend's doubt. */
+export const setPendingDoubt = (code: string | null) => {
+  pendingDoubt = code;
+};
+
 export type Notebook = {
+  topics: TopicStat[];
   sessions: number;
   mistakes: number;
   fixed_alone: number;
@@ -137,10 +163,36 @@ export const api = {
     fetch(
       "/api/session",
       json(
-        { question, lines, photo_sha: photoSha ?? null, boxes: boxes ?? null },
+        {
+          question,
+          lines,
+          photo_sha: photoSha ?? null,
+          boxes: boxes ?? null,
+          doubt_code: pendingDoubt,
+        },
         who(),
       ),
-    ).then((r) => handle<SessionView>(r)),
+    ).then((r) => {
+      pendingDoubt = null;
+      return handle<SessionView>(r);
+    }),
+  shareDoubt: (question: string) =>
+    fetch("/api/doubts", json({ question }, who())).then((r) =>
+      handle<{ code: string; question: string }>(r),
+    ),
+  myDoubts: () =>
+    fetch("/api/doubts/mine", { headers: who() }).then((r) =>
+      handle<Doubt[]>(r),
+    ),
+  lookDoubt: (code: string) =>
+    fetch(`/api/doubts/${encodeURIComponent(code)}`, { headers: who() }).then(
+      (r) => handle<{ code: string; question: string; mine: boolean }>(r),
+    ),
+  deleteDoubt: (code: string) =>
+    fetch(`/api/doubts/${encodeURIComponent(code)}`, {
+      method: "DELETE",
+      headers: who(),
+    }).then((r) => handle<{ deleted: boolean }>(r)),
   getSession: (id: string) =>
     fetch(`/api/session/${id}`, { headers: who() }).then((r) =>
       handle<SessionView>(r),

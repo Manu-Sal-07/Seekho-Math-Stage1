@@ -56,8 +56,8 @@ def summarise(rows: list[tuple[str | None, TutorState]]) -> list[dict]:
     stats: dict[str, dict] = {}
     for question, st in rows:
         t = topic_of(question)
-        if t == OTHER:
-            continue
+        if t == OTHER or st.kind == "unchecked":
+            continue  # a page nobody could check says nothing about the student
         s = stats.setdefault(t, {"topic": t, "tries": 0, "clean": 0, "slips": 0})
         s["tries"] += 1
         s["clean"] += _clean(st)

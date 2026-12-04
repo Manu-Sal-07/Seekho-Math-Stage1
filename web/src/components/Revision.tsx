@@ -169,6 +169,51 @@ export function Revision({ onBack, onPractice }: Props) {
         </p>
       )}
 
+      {book && book.topics.length > 0 && (
+        <section
+          aria-label="How you are doing by topic"
+          className="break-inside-avoid"
+        >
+          <h2 className="font-semibold">How you are doing, topic by topic</h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {book.topics.map((t) => (
+              <li
+                key={t.topic}
+                className="rounded-xl border border-grid bg-sheet px-3 py-2"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{t.topic}</span>
+                  <span
+                    className={`text-sm font-semibold ${
+                      t.status === "strong"
+                        ? "text-tick"
+                        : t.status === "practise"
+                          ? "text-mark"
+                          : "text-ink-soft"
+                    }`}
+                  >
+                    {t.advice}
+                  </span>
+                </div>
+                <div
+                  className="mt-1.5 h-2 overflow-hidden rounded-full bg-grid"
+                  role="img"
+                  aria-label={`${t.clean} of ${t.tries} pages needed little or no help`}
+                >
+                  <div
+                    className={`h-full ${t.status === "practise" ? "bg-mark" : "bg-tick"}`}
+                    style={{ width: `${(t.clean / t.tries) * 100}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-xs text-ink-soft">
+                  {t.clean} of {t.tries} pages needed little or no help
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {book && book.mistakes > 0 && (
         <>
           <section

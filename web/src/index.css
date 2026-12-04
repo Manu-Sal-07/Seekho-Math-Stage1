@@ -203,3 +203,498 @@ body {
     background: #fff !important;
   }
 }
+
+/* ===================================================================================
+   Next-level layer: aurora backdrop, floating symbols, spotlight cards, motion.
+   Everything below respects prefers-reduced-motion (see the block at the end).
+   =================================================================================== */
+@theme {
+  --font-display:
+    "Bricolage Grotesque", "Hind", "Noto Sans Devanagari", system-ui, sans-serif;
+  --color-violet: #6d3df0;
+  --color-aqua: #12b5d6;
+  --radius-page: 20px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background:
+    radial-gradient(
+      1200px 700px at 12% -10%,
+      rgba(109, 61, 240, 0.1),
+      transparent 60%
+    ),
+    radial-gradient(
+      1000px 640px at 100% 0%,
+      rgba(18, 181, 214, 0.12),
+      transparent 55%
+    ),
+    var(--color-paper);
+  background-attachment: fixed;
+}
+::selection {
+  background: var(--color-hi);
+  color: var(--color-ink);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* ---- backdrop ---- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.blob {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+.blob.b1 {
+  width: 520px;
+  height: 520px;
+  left: -140px;
+  top: -120px;
+  background: radial-gradient(circle, #8b6bff, transparent 70%);
+}
+.blob.b2 {
+  width: 620px;
+  height: 620px;
+  right: -200px;
+  top: 8%;
+  background: radial-gradient(circle, #34d0e8, transparent 70%);
+  animation-duration: 28s;
+  animation-delay: -6s;
+}
+.blob.b3 {
+  width: 460px;
+  height: 460px;
+  left: 28%;
+  bottom: -200px;
+  background: radial-gradient(circle, #ffe27a, transparent 70%);
+  opacity: 0.45;
+  animation-duration: 25s;
+  animation-delay: -12s;
+}
+.backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(37, 64, 200, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 64, 200, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(
+    ellipse 70% 60% at 50% 30%,
+    #000 20%,
+    transparent 75%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 60% at 50% 30%,
+    #000 20%,
+    transparent 75%
+  );
+}
+.sym {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--color-pen);
+  opacity: 0.1;
+  user-select: none;
+  animation: bob var(--d, 14s) ease-in-out infinite alternate;
+  translate: calc(var(--px, 0) * var(--k, 20) * 1px)
+    calc(var(--py, 0) * var(--k, 20) * 1px);
+  transition: translate 0.4s ease-out;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(70px, 50px, 0) scale(1.15);
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  to {
+    transform: translateY(-26px) rotate(calc(var(--r, 0deg) + 8deg));
+  }
+}
+
+/* ---- entrances: one orchestrated reveal, then stillness ---- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.rise {
+  animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.step-in {
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[aria-label="Conversation"] > li {
+  animation: msg-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+
+/* ---- text ---- */
+.gradient-text {
+  background: linear-gradient(
+    100deg,
+    var(--color-pen),
+    var(--color-violet),
+    var(--color-aqua),
+    var(--color-pen)
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: pan 8s linear infinite;
+}
+@keyframes pan {
+  to {
+    background-position: 250% 0;
+  }
+}
+.pen-circle path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: pen-draw 1s ease-out 0.9s backwards;
+}
+
+/* ---- surfaces ---- */
+.card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 28px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 24px 60px -24px rgba(37, 64, 200, 0.35),
+    0 2px 6px rgba(21, 32, 43, 0.05);
+}
+.spot {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(109, 61, 240, 0.16),
+    transparent 60%
+  );
+}
+.spot:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 50px -20px rgba(37, 64, 200, 0.45);
+  border-color: rgba(109, 61, 240, 0.45);
+}
+.spot:hover::after {
+  opacity: 1;
+}
+.rounded-page {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 10px 30px -16px rgba(37, 64, 200, 0.25);
+}
+
+/* every primary button in the app: gradient, glow, a sheen that sweeps on hover */
+button.bg-pen:not(:disabled),
+a.bg-pen {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(
+    135deg,
+    var(--color-pen),
+    var(--color-violet)
+  );
+  box-shadow: 0 10px 24px -10px rgba(75, 60, 230, 0.7);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s;
+}
+button.bg-pen:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+}
+button.bg-pen:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px -10px rgba(75, 60, 230, 0.8);
+}
+button.bg-pen:not(:disabled):hover::after {
+  transform: translateX(120%);
+  transition: transform 0.7s ease;
+}
+button.bg-pen:not(:disabled):active {
+  transform: translateY(0) scale(0.98);
+}
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- upload zone ---- */
+.drop {
+  position: relative;
+  border-radius: 26px;
+  background:
+    linear-gradient(var(--color-sheet), var(--color-sheet)) padding-box,
+    conic-gradient(
+        from var(--a, 0deg),
+        var(--color-pen),
+        var(--color-violet),
+        var(--color-aqua),
+        var(--color-hi),
+        var(--color-pen)
+      )
+      border-box;
+  border: 2px solid transparent;
+  animation: spin-border 6s linear infinite;
+}
+@property --a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes spin-border {
+  to {
+    --a: 360deg;
+  }
+}
+.pulse-ring {
+  position: relative;
+}
+.pulse-ring::before,
+.pulse-ring::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 2px solid var(--color-pen);
+  opacity: 0;
+  animation: ring 2.6s ease-out infinite;
+}
+.pulse-ring::after {
+  animation-delay: 1.3s;
+}
+@keyframes ring {
+  from {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+/* ---- marquee ---- */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+}
+.marquee > div {
+  display: flex;
+  width: max-content;
+  gap: 0.75rem;
+  animation: slide 38s linear infinite;
+}
+.marquee:hover > div {
+  animation-play-state: paused;
+}
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---- hero demo ---- */
+.tilt {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: currentColor;
+  animation: blink 0.9s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+@keyframes write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(-24px -24px -24px -24px);
+  }
+}
+.write {
+  animation: write 0.9s steps(18, end) backwards;
+  clip-path: inset(-24px -24px -24px -24px);
+}
+
+/* ---- confetti ---- */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  overflow: hidden;
+}
+.confetti i {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--w);
+  height: calc(var(--w) * 1.6);
+  background: var(--c);
+  border-radius: 2px;
+  opacity: 0;
+  animation: fall var(--t) cubic-bezier(0.2, 0.6, 0.4, 1) var(--dl) forwards;
+}
+@keyframes fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot));
+  }
+}
+
+/* ---- header ---- */
+.nav {
+  position: sticky;
+  top: 10px;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  backdrop-filter: blur(16px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 34px -16px rgba(37, 64, 200, 0.4);
+}
+.logo-check {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 0;
+  animation: tick-draw 0.9s ease-out 0.2s backwards;
+}
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob,
+  .sym,
+  .drop,
+  .gradient-text,
+  .marquee > div,
+  .pulse-ring::before,
+  .pulse-ring::after,
+  .caret::after,
+  .rise,
+  .step-in,
+  .pop,
+  .write,
+  .logo-check,
+  .pen-circle path,
+  [aria-label="Conversation"] > li {
+    animation: none !important;
+  }
+  .confetti {
+    display: none;
+  }
+  .spot:hover {
+    transform: none;
+  }
+}

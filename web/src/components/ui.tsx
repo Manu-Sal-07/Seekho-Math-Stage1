@@ -4,8 +4,15 @@ export function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5">
       <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="var(--color-pen)" />
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--color-pen)" />
+            <stop offset="1" stopColor="var(--color-violet)" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="18" fill="url(#lg)" />
         <path
+          className="logo-check"
           d="M17 34l10 10 20-24"
           fill="none"
           stroke="#fff"
@@ -14,7 +21,9 @@ export function Logo() {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="text-lg font-semibold tracking-tight">Seekho Maths</span>
+      <span className="font-display text-xl font-extrabold tracking-tight whitespace-nowrap">
+        Seekho Maths
+      </span>
     </span>
   );
 }
@@ -35,7 +44,7 @@ export function Stepper({ current }: { current: 0 | 1 | 2 }) {
               i < current
                 ? "bg-tick text-white"
                 : i === current
-                  ? "bg-pen text-white"
+                  ? "bg-pen text-white ring-4 ring-pen/20"
                   : "border border-grid bg-sheet"
             }`}
           >
@@ -43,7 +52,15 @@ export function Stepper({ current }: { current: 0 | 1 | 2 }) {
           </span>
           <span className="hidden sm:inline">{s}</span>
           {i < STEPS.length - 1 && (
-            <span aria-hidden="true" className="h-px w-5 bg-grid sm:w-8" />
+            <span
+              aria-hidden="true"
+              className="h-0.5 w-5 overflow-hidden rounded bg-grid sm:w-8"
+            >
+              <span
+                className="block h-full origin-left bg-tick transition-transform duration-700"
+                style={{ transform: `scaleX(${i < current ? 1 : 0})` }}
+              />
+            </span>
           )}
         </li>
       ))}

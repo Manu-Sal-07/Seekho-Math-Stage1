@@ -15,6 +15,7 @@ import {
 import { Notebook } from "./Notebook";
 import { TwinWork } from "./TwinWork";
 import { hasBox, PhotoStage } from "./PhotoStage";
+import { Confetti } from "./Confetti";
 import { Scribble } from "./Scribble";
 import { StepPhoto } from "./StepPhoto";
 import { Alert, Button, HelpMeter } from "./ui";
@@ -57,6 +58,19 @@ export function Chat({
   const end = useRef<HTMLDivElement>(null);
   // One key per message the student sends; a retry of the same message reuses it.
   const pending = useRef<{ text: string; key: string } | null>(null);
+
+  // a burst when the student's own fix goes through (not when a page was clean from the start)
+  const [cheer, setCheer] = useState(0);
+  const was = useRef(session.status);
+  useEffect(() => {
+    if (
+      was.current === "tutoring" &&
+      session.status === "resolved" &&
+      session.break_line
+    )
+      setCheer((n) => n + 1);
+    was.current = session.status;
+  }, [session.status, session.break_line]);
 
   const open = session.status === "tutoring";
   const allClear = session.status === "resolved" && session.break_line === null;
@@ -673,6 +687,7 @@ export function Chat({
 
   return (
     <>
+      <Confetti fire={cheer} />
       {question && (
         <section aria-label="Question" className="pt-2">
           <p className="text-sm font-medium text-ink-soft">Question</p>

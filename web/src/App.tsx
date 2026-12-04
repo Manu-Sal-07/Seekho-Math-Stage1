@@ -7,6 +7,7 @@ import {
 } from "./api/client";
 import { typedRead } from "./typed";
 import { Doubts } from "./components/Doubts";
+import { Backdrop } from "./components/Backdrop";
 import { adoptStudent } from "./student";
 import { Devices } from "./components/Devices";
 import { Chat } from "./components/Chat";
@@ -89,17 +90,22 @@ export default function App() {
   const current = step.name === "start" ? 0 : step.name === "confirm" ? 1 : 2;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-8 sm:px-6">
+    <div
+      className={`mx-auto flex min-h-dvh w-full flex-col px-4 pb-8 sm:px-6 ${
+        step.name === "start" ? "max-w-6xl" : "max-w-2xl"
+      }`}
+    >
+      <Backdrop />
       <MathBar />
       {devices && <Devices onClose={() => setDevices(false)} />}
-      <header className="no-print flex items-center justify-between gap-4 py-4">
+      <header className="nav no-print mt-3 mb-2 flex items-center justify-between gap-4 rounded-full py-2 pr-3 pl-4">
         <button type="button" onClick={toStart} aria-label="Start over">
           <Logo />
         </button>
         <div className="flex items-center gap-3">
           <button
             type="button"
-            className="min-h-11 whitespace-nowrap rounded-full border border-grid bg-sheet px-3.5 text-sm font-semibold hover:border-pen"
+            className="min-h-11 whitespace-nowrap rounded-full border border-white/90 bg-white/70 px-3.5 text-sm font-semibold transition-colors hover:border-pen hover:bg-white"
             onClick={() => setStep({ name: "mistakes" })}
           >
             My mistakes
@@ -110,7 +116,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-5">
+      <main key={step.name} className="step-in flex flex-1 flex-col gap-5">
         {step.name === "start" && (
           <Start
             onRead={(read, photo) => setStep({ name: "confirm", read, photo })}

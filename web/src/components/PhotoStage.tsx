@@ -73,6 +73,44 @@ export function PhotoStage({
   function endDrag() {
     drag.current = null;
   }
+
+  // Resize from the bottom-right corner, within limits. The panel is centred, so width grows both ways.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const sizing = useRef<{
+    px: number;
+    py: number;
+    w: number;
+    h: number;
+  } | null>(null);
+  const W_MIN = 280;
+  const H_MIN = 90;
+  const limits = () => ({
+    wMax: Math.min(760, window.innerWidth - 16),
+    hMax: Math.round(window.innerHeight * 0.62),
+  });
+  function startSize(e: PointerEvent<HTMLElement>) {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const r = panel.current?.getBoundingClientRect();
+    const list = panel.current?.querySelector("ul");
+    sizing.current = {
+      px: e.clientX,
+      py: e.clientY,
+      w: size?.w ?? r?.width ?? 448,
+      h: size?.h ?? list?.clientHeight ?? 200,
+    };
+  }
+  function moveSize(e: PointerEvent<HTMLElement>) {
+    const s = sizing.current;
+    if (!s) return;
+    const { wMax, hMax } = limits();
+    const w = Math.min(Math.max(s.w + 2 * (e.clientX - s.px), W_MIN), wMax);
+    const h = Math.min(Math.max(s.h + (e.clientY - s.py), H_MIN), hMax);
+    setSize({ w, h });
+  }
+  function endSize() {
+    sizing.current = null;
+  }
   const target = breakLine ? boxes[breakLine - 1] : null;
   const lastGood = breakLine ? breakLine - 1 : boxes.length;
   const anchored = ok(target);
@@ -196,6 +234,12 @@ export function PhotoStage({
             }`}
             style={{
               ...place,
+              ...(size
+                ? ({
+                    width: size.w,
+                    "--chat-h": `${size.h}px`,
+                  } as React.CSSProperties)
+                : {}),
               transform: `translate(${anchored ? `calc(-50% + ${off.x}px)` : `${off.x}px`}, ${off.y}px)`,
             }}
           >
@@ -207,7 +251,10 @@ export function PhotoStage({
                   onPointerMove={moveDrag}
                   onPointerUp={endDrag}
                   onPointerCancel={endDrag}
-                  onDoubleClick={() => setOff({ x: 0, y: 0 })}
+                  onDoubleClick={() => {
+                    setOff({ x: 0, y: 0 });
+                    setSize(null);
+                  }}
                   title="Drag to move. Double-click to put it back."
                   data-testid="tutor-grip"
                 >
@@ -250,6 +297,31 @@ export function PhotoStage({
                 </div>
                 <div className="flex flex-col gap-2.5 px-3 pb-3">
                   {children}
+                </div>
+                <div
+                  role="separator"
+                  aria-label="Resize the tutor"
+                  data-testid="tutor-resize"
+                  title="Drag to resize"
+                  className="absolute right-1 bottom-1 grid size-7 cursor-nwse-resize touch-none place-items-center rounded-full text-ink/45 hover:text-ink/70"
+                  onPointerDown={startSize}
+                  onPointerMove={moveSize}
+                  onPointerUp={endSize}
+                  onPointerCancel={endSize}
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M10 3L3 10M10 7L7 10"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </div>
               </div>
             ) : (

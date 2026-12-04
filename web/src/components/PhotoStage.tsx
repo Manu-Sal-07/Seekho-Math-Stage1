@@ -1,4 +1,11 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { Logo } from "./ui";
 
 type Box = number[] | null; // [ymin, xmin, ymax, xmax], 0-1000, null when the reader gave none
@@ -86,7 +93,7 @@ export function PhotoStage({
   const H_MIN = 90;
   const limits = () => ({
     wMax: Math.min(760, window.innerWidth - 16),
-    hMax: Math.round(window.innerHeight * 0.62),
+    hMax: Math.round(window.innerHeight * 0.55),
   });
   function startSize(e: PointerEvent<HTMLElement>) {
     e.stopPropagation();
@@ -111,6 +118,40 @@ export function PhotoStage({
   function endSize() {
     sizing.current = null;
   }
+
+  // The whole panel always stays on screen, below the top pill: when the conversation grows, the
+  // window changes, the page scrolls or the student drags or resizes it, nudge it back in.
+  const fit = useCallback(() => {
+    const r = panel.current?.getBoundingClientRect();
+    if (!r || (r.width === 0 && r.height === 0)) return;
+    const top = 64;
+    const bottom = window.innerHeight - 8;
+    let dx = 0;
+    let dy = 0;
+    if (r.right > window.innerWidth - 8) dx = window.innerWidth - 8 - r.right;
+    if (r.left + dx < 8) dx = 8 - r.left;
+    if (r.bottom > bottom) dy = bottom - r.bottom;
+    if (r.top + dy < top) dy = top - r.top;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
+      setOff((o) => ({ x: o.x + dx, y: o.y + dy }));
+  }, []);
+  useEffect(() => {
+    const el = panel.current;
+    const stage = el?.closest<HTMLElement>("[data-testid=photo-stage]");
+    const ro = new ResizeObserver(fit);
+    if (el) ro.observe(el);
+    window.addEventListener("resize", fit);
+    stage?.addEventListener("scroll", fit, { passive: true });
+    fit();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+      stage?.removeEventListener("scroll", fit);
+    };
+  }, [fit, open]);
+  useEffect(() => {
+    fit();
+  }, [off, size, fit]);
   const target = breakLine ? boxes[breakLine - 1] : null;
   const lastGood = breakLine ? breakLine - 1 : boxes.length;
   const anchored = ok(target);
@@ -234,6 +275,7 @@ export function PhotoStage({
             }`}
             style={{
               ...place,
+              maxWidth: "calc(100vw - 1rem)",
               ...(size
                 ? ({
                     width: size.w,

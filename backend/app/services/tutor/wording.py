@@ -111,6 +111,11 @@ def draft(
         if misconception and misconception.get("probe_question"):
             return misconception["probe_question"]
         return f"Try redoing just the step from {p} to line {n} slowly, one operation at a time."
+    if move.retry:
+        return (
+            f"Let's make it concrete: write line {n} again, corrected, as a line of maths "
+            "so I can check it. Then we can try a fresh problem."
+        )
     # level 5: reveal this one step only
     if correct_step:
         return (

@@ -32,3 +32,12 @@ def test_reader_response_carries_other_questions():
 
     r = ReadResult(question_text="Solve x+y=14", other_questions=["Eval 2 sin 30"])
     assert r.other_questions == ["Eval 2 sin 30"]
+
+
+def test_after_the_step_is_shown_the_tutor_asks_for_the_line():
+    from app.services.tutor.policy import TutorState, next_move
+
+    st = TutorState(break_line=5, kind="not_equivalent", level=5)
+    first = next_move(st, "other")
+    assert first.reveals_step and first.retry and st.status == "tutoring"
+    assert next_move(st, "other").action == "handover"

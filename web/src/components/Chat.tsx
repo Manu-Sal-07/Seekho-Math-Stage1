@@ -129,7 +129,7 @@ export function Chat({
 
   const messages = (glass: boolean) => (
     <ul
-      className={`flex flex-col gap-2 ${glass ? "max-h-[var(--chat-h,32vh)] overflow-y-auto overscroll-contain pr-0.5" : ""}`}
+      className={`flex flex-col gap-2 ${glass ? "max-h-[min(var(--chat-h,32vh),calc(100dvh-19rem))] overflow-y-auto overscroll-contain pr-0.5" : ""}`}
       aria-live="polite"
       aria-label="Conversation"
     >

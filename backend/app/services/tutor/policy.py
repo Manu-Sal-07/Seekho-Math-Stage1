@@ -70,6 +70,7 @@ class Move:
     action: Literal["hint", "resolve", "handover", "decline"]
     level: int
     reveals_step: bool = False
+    retry: bool = False  # the step was already shown; now the student must write the line
 
 
 def next_move(state: TutorState, reply: Reply) -> Move:
@@ -91,7 +92,7 @@ def next_move(state: TutorState, reply: Reply) -> Move:
     if state.failed_at_max >= GIVE_UP_AFTER_L5:
         state.status = "needs_teacher"
         return Move("handover", state.level)
-    return Move("hint", state.level, reveals_step=True)
+    return Move("hint", state.level, reveals_step=True, retry=True)
 
 
 def opening_move(state: TutorState) -> Move:

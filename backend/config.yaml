@@ -34,6 +34,8 @@ models:
     primary:   {provider: gemini, id: gemini-3.8-flash}
     fallbacks:
       - {provider: gemini, id: gemini-3.6-flash}
+      - {provider: gemini, id: gemini-3.5-flash-lite}   # still answers when the bigger models hit the daily quota
+      - {provider: gemini, id: gemini-3.1-flash-lite}
       - {provider: openai_compatible, id: llama-3.3-70b-versatile}
       - {provider: template, id: library_hints}          # offline, no model needed
   classifier:                # student-reply labels, answer-leak check
